@@ -1,3 +1,9 @@
+export interface CoverGlow {
+  primary: string
+  secondary: string
+  soft: string
+}
+
 interface CoverPalette {
   bg: string
   bgAlt: string
@@ -24,6 +30,15 @@ function hashString(input: string): number {
     hash = Math.imul(hash, 16777619)
   }
   return hash >>> 0
+}
+
+export function getCoverGlowFromSeed(seed: string): CoverGlow {
+  const palette = PALETTES[hashString(seed) % PALETTES.length]
+  return {
+    primary: palette.accent,
+    secondary: palette.bgAlt,
+    soft: palette.soft,
+  }
 }
 
 function escapeXml(value: string): string {

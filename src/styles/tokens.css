@@ -22,9 +22,11 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms;
+  --dur-micro: 140ms;
+  --dur-fast: 170ms;
   --dur-short: 220ms;
-  --dur-long: 420ms;
+  --dur-med: 260ms;
+  --dur-long: 300ms;
 
   --z-base: 1;
   --z-raised: 10;
@@ -32,13 +34,14 @@
   --z-upload: 260;
   --z-drawer-backdrop: 340;
   --z-drawer: 350;
+  --z-fullscreen-player: 380;
   --z-modal: 450;
 
-  --sidebar-width: 228px;
+  --sidebar-width: 256px;
   --sidebar-collapsed-width: 68px;
   --topbar-height: 56px;
-  --player-height: 80px;
-  --container-max: 1320px;
+  --player-height: 82px;
+  --container-max: 100%;
 
   --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
@@ -53,41 +56,49 @@
   --radius-pill: 999px;
   --rule-hair: 1px;
 
-  /* Default dark palette — Ribbon two-in-the-morning */
-  --color-paper: oklch(13.2% 0.022 258);
-  --color-paper-2: oklch(16.4% 0.022 258);
-  --color-paper-3: oklch(20.2% 0.022 258);
-  --color-paper-4: oklch(24.2% 0.022 258);
-  --color-scrim: oklch(8% 0.02 258 / 0.66);
+  /* Default dark palette — deep layered Ribbon two-in-the-morning */
+  --color-paper: oklch(11% 0.02 258);
+  --color-sidebar: oklch(14.5% 0.022 258);
+  --color-paper-2: oklch(16.2% 0.022 258);
+  --color-card: oklch(17.4% 0.022 258);
+  --color-paper-3: oklch(21.4% 0.023 258);
+  --color-paper-4: oklch(26% 0.024 258);
+  --color-player-bg: oklch(14.8% 0.024 258 / 0.88);
+  --color-scrim: oklch(6% 0.02 258 / 0.72);
 
-  --color-ink: oklch(93.5% 0.012 85);
-  --color-ink-2: oklch(84% 0.015 255);
-  --color-muted: oklch(72% 0.02 255);
-  --color-rule: oklch(27% 0.02 258);
-  --color-rule-2: oklch(22% 0.018 258);
+  --color-ink: oklch(95% 0.01 85);
+  --color-ink-2: oklch(88% 0.014 255);
+  --color-muted: oklch(78% 0.018 255);
+  --color-rule: oklch(29% 0.022 258);
+  --color-rule-2: oklch(22.5% 0.019 258);
 
   --color-accent: oklch(82% 0.095 68);
-  --color-accent-hover: oklch(86% 0.09 68);
-  --color-accent-soft: oklch(24% 0.04 68);
-  --color-accent-ink: oklch(20% 0.03 62);
+  --color-accent-hover: oklch(87% 0.09 68);
+  --color-accent-soft: oklch(24% 0.045 68);
+  --color-accent-ink: oklch(18% 0.03 62);
   --color-focus: oklch(82% 0.095 68);
 
-  --color-error: oklch(70% 0.16 27);
+  --color-glow-default-a: oklch(82% 0.095 68);
+  --color-glow-default-b: oklch(42% 0.055 245);
+
+  --color-error: oklch(72% 0.16 27);
   --color-error-soft: oklch(23% 0.055 27);
-  --color-error-border: oklch(46% 0.11 27);
-  --color-success: oklch(75% 0.12 155);
+  --color-error-border: oklch(48% 0.11 27);
+  --color-success: oklch(76% 0.12 155);
   --color-success-soft: oklch(22% 0.045 155);
   --color-success-border: oklch(45% 0.08 155);
-  --color-warn: oklch(80% 0.11 75);
+  --color-warn: oklch(82% 0.11 75);
   --color-warn-soft: oklch(24% 0.045 75);
 
-  --metal-hi: oklch(44% 0.012 255);
-  --metal-lo: oklch(25% 0.014 255);
-  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.08);
-  --edge-inset: inset 0 1px 2px oklch(5% 0.01 258 / 0.55);
-  --shadow-part: 0 1px 0 oklch(8% 0.01 258 / 0.65), 0 8px 18px -6px oklch(8% 0.01 258 / 0.5);
-  --shadow-panel: 0 1px 0 oklch(8% 0.01 258 / 0.45), 0 18px 40px -16px oklch(5% 0.01 258 / 0.68);
-  --shadow-overlay: 0 20px 48px -14px oklch(5% 0.015 258 / 0.8);
+  --metal-hi: oklch(46% 0.012 255);
+  --metal-lo: oklch(26% 0.014 255);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.09);
+  --edge-inset: inset 0 1px 2px oklch(4% 0.01 258 / 0.65);
+  --shadow-part: 0 1px 0 oklch(6% 0.01 258 / 0.7), 0 8px 18px -6px oklch(6% 0.01 258 / 0.55);
+  --shadow-card: 0 10px 24px -18px oklch(4% 0.02 258 / 0.7);
+  --shadow-card-hover: 0 16px 32px -14px oklch(3% 0.02 258 / 0.85);
+  --shadow-panel: 0 1px 0 oklch(6% 0.01 258 / 0.5), 0 22px 48px -18px oklch(4% 0.015 258 / 0.76);
+  --shadow-overlay: 0 22px 52px -14px oklch(4% 0.015 258 / 0.84);
   --body-weight: 400;
 }
 
@@ -96,22 +107,28 @@
 
   /* Light palette — Ribbon dawn */
   --color-paper: oklch(98.2% 0.008 82);
+  --color-sidebar: oklch(95.4% 0.011 82);
   --color-paper-2: oklch(95.8% 0.011 82);
+  --color-card: oklch(99.2% 0.004 82);
   --color-paper-3: oklch(92.3% 0.014 82);
   --color-paper-4: oklch(88.2% 0.015 82);
+  --color-player-bg: oklch(96.4% 0.01 82 / 0.9);
   --color-scrim: oklch(18% 0.012 80 / 0.42);
 
-  --color-ink: oklch(18% 0.006 80);
-  --color-ink-2: oklch(30% 0.008 80);
-  --color-muted: oklch(45% 0.012 80);
-  --color-rule: oklch(88% 0.011 82);
-  --color-rule-2: oklch(92.5% 0.009 82);
+  --color-ink: oklch(17% 0.006 80);
+  --color-ink-2: oklch(28% 0.008 80);
+  --color-muted: oklch(42% 0.014 80);
+  --color-rule: oklch(86.5% 0.012 82);
+  --color-rule-2: oklch(91.5% 0.009 82);
 
   --color-accent: oklch(44% 0.075 190);
   --color-accent-hover: oklch(39% 0.078 190);
-  --color-accent-soft: oklch(92% 0.028 190);
+  --color-accent-soft: oklch(91.5% 0.03 190);
   --color-accent-ink: oklch(98% 0.006 85);
   --color-focus: oklch(46% 0.09 190);
+
+  --color-glow-default-a: oklch(54% 0.08 190);
+  --color-glow-default-b: oklch(76% 0.055 82);
 
   --color-error: oklch(47% 0.17 27);
   --color-error-soft: oklch(94.5% 0.032 27);
@@ -124,9 +141,11 @@
 
   --metal-hi: oklch(97% 0.006 85);
   --metal-lo: oklch(85% 0.01 85);
-  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.65);
   --edge-inset: inset 0 1px 2px oklch(20% 0.01 80 / 0.14);
   --shadow-part: 0 1px 0 oklch(20% 0.01 80 / 0.18), 0 8px 16px -6px oklch(20% 0.01 80 / 0.22);
+  --shadow-card: 0 8px 20px -16px oklch(20% 0.015 80 / 0.22);
+  --shadow-card-hover: 0 16px 30px -14px oklch(20% 0.018 80 / 0.28);
   --shadow-panel: 0 1px 0 oklch(20% 0.01 80 / 0.1), 0 18px 40px -16px oklch(20% 0.02 80 / 0.22);
   --shadow-overlay: 0 20px 44px -14px oklch(20% 0.02 80 / 0.26);
   --body-weight: 400;
