@@ -323,19 +323,48 @@
   color: var(--color-ink);
 }
 
+.detail-hero {
+  position: relative;
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  background: var(--color-card);
+  box-shadow: var(--edge-light), var(--shadow-panel);
+  padding: var(--space-xl);
+}
+
+.detail-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 18% 28%,
+      color-mix(in oklab, var(--glow-a, var(--color-glow-default-a)) 30%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 86% 78%,
+      color-mix(in oklab, var(--glow-b, var(--color-glow-default-b)) 34%, transparent),
+      transparent 62%
+    );
+}
+
 .detail-layout {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
   gap: var(--space-xl);
-  align-items: start;
+  align-items: center;
 }
 
 .detail-cover-wrap {
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--color-paper-2);
-  box-shadow: var(--shadow-panel);
+  box-shadow: var(--shadow-overlay);
 }
 
 .detail-cover {
@@ -349,13 +378,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-top: var(--space-xs);
 }
 
 .detail-title {
-  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
-  line-height: 1.08;
-  max-width: 24ch;
+  font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+  line-height: 1.06;
+  max-width: 22ch;
 }
 
 .detail-meta {
@@ -387,11 +415,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  padding-top: var(--space-xs);
 }
 
 .detail-play-btn {
-  min-width: 120px;
+  min-width: 128px;
 }
 
 /* Shared state views */
@@ -504,14 +531,58 @@
   border-radius: var(--radius-pill);
 }
 
-@media (max-width: 54rem) {
+@media (max-width: 56rem) {
+  .detail-hero {
+    padding: var(--space-lg);
+  }
+
   .detail-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-lg);
+    gap: var(--space-md);
+    align-items: start;
   }
 
   .detail-cover-wrap {
-    max-width: 300px;
+    width: 100%;
+    max-width: 240px;
+  }
+}
+
+@media (max-width: 48rem) {
+  .detail-page {
+    gap: var(--space-md);
+  }
+
+  .detail-hero {
+    padding: var(--space-md);
+  }
+
+  .detail-cover-wrap {
+    max-width: 184px;
+    margin-inline: auto;
+  }
+
+  .detail-info {
+    align-items: center;
+    text-align: center;
+    gap: var(--space-sm);
+  }
+
+  .detail-title {
+    font-size: clamp(1.5rem, 6vw, 1.95rem);
+  }
+
+  .detail-meta {
+    justify-content: center;
+  }
+
+  .detail-actions {
+    justify-content: center;
+  }
+
+  .detail-description {
+    text-align: left;
+    align-self: stretch;
   }
 }
 
@@ -541,9 +612,5 @@
   .song-card__play-btn {
     width: 36px;
     height: 36px;
-  }
-
-  .detail-cover-wrap {
-    max-width: 100%;
   }
 }
