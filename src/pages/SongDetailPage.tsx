@@ -1,16 +1,21 @@
-import { ArrowLeft, Check, Link2, Play } from 'lucide-react'
+import { ArrowLeft, Check, Link2, Pause, Play } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
-import { useSong } from '../hooks/useSongs.ts'
+import { usePlayer } from '../hooks/usePlayer.ts'
+import { useSong, useSongs } from '../hooks/useSongs.ts'
 import { formatDuration, formatFileSize, formatUploadDate } from '../utils/format.ts'
 
 export function SongDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: song, isLoading, isError, error, refetch } = useSong(id, false)
+  const { data: publicSongs } = useSongs(false)
+  const { currentSong, isPlaying, playSong } = usePlayer()
   const { copiedId, copyError, copySongLink } = useCopyLink()
 
   const isCopied = song !== null && song !== undefined && copiedId === song.id
+  const isCurrentSong = song !== null && song !== undefined && currentSong?.id === song.id
+  const showPause = isCurrentSong && isPlaying
 
   return (
     <section className="detail-page" aria-label="Song details">
@@ -92,9 +97,22 @@ export function SongDetailPage() {
             )}
 
             <div className="detail-actions">
-              <button type="button" className="btn btn--primary detail-play-btn" disabled>
-                <Play size={16} fill="currentColor" aria-hidden="true" />
-                <span>Play</span>
+              <button
+                type="button"
+                className="btn btn--primary detail-play-btn"
+                onClick={() => playSong(song, publicSongs)}
+              >
+                {showPause ? (
+                  <>
+                    <Pause size={16} fill="currentColor" aria-hidden="true" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={16} fill="currentColor" aria-hidden="true" />
+                    <span>Play</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"

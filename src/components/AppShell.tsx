@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { PlayerBar } from './PlayerBar.tsx'
 import { Sidebar } from './Sidebar.tsx'
 
 const COLLAPSE_STORAGE_KEY = 'srw-sidebar-collapsed'
@@ -95,6 +96,8 @@ export function AppShell() {
           </div>
         </main>
       </div>
+
+      <PlayerBar />
     </div>
   )
 }

@@ -2,11 +2,13 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
+import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { groupSongsByAge } from '../utils/grouping.ts'
 
 export function SongsPage() {
   const { data: songs, isLoading, isError, error, refetch } = useSongs(false)
+  const { currentSong, isPlaying, playSong } = usePlayer()
 
   const sections = useMemo(() => {
     if (!songs) {
@@ -14,6 +16,11 @@ export function SongsPage() {
     }
     return groupSongsByAge(songs)
   }, [songs])
+
+  const flatOrderedSongs = useMemo(
+    () => sections.flatMap((section) => section.songs),
+    [sections],
+  )
 
   return (
     <section className="songs-page" aria-labelledby="songs-heading">
@@ -68,7 +75,13 @@ export function SongsPage() {
 
               <div className="songs-grid">
                 {section.songs.map((song) => (
-                  <SongCard key={song.id} song={song} />
+                  <SongCard
+                    key={song.id}
+                    song={song}
+                    isCurrent={currentSong?.id === song.id}
+                    isPlaying={isPlaying}
+                    onPlay={(selected) => playSong(selected, flatOrderedSongs)}
+                  />
                 ))}
               </div>
             </section>
