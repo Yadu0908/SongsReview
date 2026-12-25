@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Link2, Pause, Play } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Equaliser } from '../components/Equaliser.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
@@ -113,6 +114,15 @@ export function SongDetailPage() {
                     <dt className="visually-hidden">File size</dt>
                     <dd className="num">{formatFileSize(song.fileSizeBytes)}</dd>
                   </div>
+                  {isCurrentSong ? (
+                    <div className="detail-meta__item detail-meta__playing">
+                      <dt className="visually-hidden">Playback status</dt>
+                      <dd className="detail-meta__status">
+                        <Equaliser playing={showPause} />
+                        <span>{showPause ? 'Playing' : 'Paused'}</span>
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
 
                 <div className="detail-actions">

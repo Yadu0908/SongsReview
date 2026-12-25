@@ -30,3 +30,17 @@ export function applyTheme(mode: ThemeMode, resolved: ResolvedTheme): void {
   root.dataset.themeMode = mode
   root.style.colorScheme = resolved
 }
+
+let themeSwitchTimer: number | null = null
+
+export function pulseThemeTransition(): void {
+  const root = document.documentElement
+  root.classList.add('is-theme-switching')
+  if (themeSwitchTimer !== null) {
+    window.clearTimeout(themeSwitchTimer)
+  }
+  themeSwitchTimer = window.setTimeout(() => {
+    root.classList.remove('is-theme-switching')
+    themeSwitchTimer = null
+  }, 260)
+}

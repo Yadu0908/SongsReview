@@ -350,6 +350,24 @@ button:disabled {
   animation: srw-pulse 1.5s var(--ease-in-out) infinite;
 }
 
+/* Scoped cross-fade applied briefly only when switching themes */
+html.is-theme-switching body,
+html.is-theme-switching .sidebar,
+html.is-theme-switching .mobile-topbar,
+html.is-theme-switching .player-bar,
+html.is-theme-switching .song-card,
+html.is-theme-switching .latest-drop,
+html.is-theme-switching .detail-hero,
+html.is-theme-switching .upload-form,
+html.is-theme-switching .admin-list,
+html.is-theme-switching .upload-popup,
+html.is-theme-switching .state-panel {
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

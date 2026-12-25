@@ -32,6 +32,21 @@
   margin-inline: auto;
 }
 
+@keyframes srw-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.route-view {
+  animation: srw-route-in var(--dur-short) var(--ease-out) both;
+}
+
 /* Mobile top bar (hidden on desktop) */
 .mobile-topbar {
   display: none;

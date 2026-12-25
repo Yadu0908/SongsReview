@@ -410,6 +410,14 @@
   margin: 0;
 }
 
+.detail-meta__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
 .detail-description {
   max-width: 60ch;
   color: var(--color-ink-2);

@@ -4,6 +4,7 @@ import {
   THEME_STORAGE_KEY,
   applyTheme,
   getSystemTheme,
+  pulseThemeTransition,
   readStoredTheme,
   type ResolvedTheme,
   type ThemeMode,
@@ -31,6 +32,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setTheme = useCallback((next: ThemeMode) => {
+    pulseThemeTransition()
     setThemeState(next)
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next)
@@ -40,6 +42,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const cycleTheme = useCallback(() => {
+    pulseThemeTransition()
     setThemeState((current) => {
       const idx = CYCLE_ORDER.indexOf(current)
       const next = CYCLE_ORDER[(idx + 1) % CYCLE_ORDER.length]
