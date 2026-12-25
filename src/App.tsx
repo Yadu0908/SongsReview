@@ -1,14 +1,16 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
+import { SongDetailPage } from './pages/SongDetailPage.tsx'
+import { SongsPage } from './pages/SongsPage.tsx'
 
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
+function AdminPlaceholder() {
   return (
     <section>
       <div className="page-header">
         <div>
-          <h1>{title}</h1>
-          <p className="page-header__subtitle">{description}</p>
+          <h1>Admin</h1>
+          <p className="page-header__subtitle">Upload and manage shared tracks.</p>
         </div>
       </div>
     </section>
@@ -20,33 +22,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
-          <Route
-            index
-            element={
-              <PlaceholderPage
-                title="Songs"
-                description="Shared tracks ready for listening will appear here."
-              />
-            }
-          />
-          <Route
-            path="song/:id"
-            element={
-              <PlaceholderPage
-                title="Song"
-                description="Individual track view and playback controls."
-              />
-            }
-          />
-          <Route
-            path="admin"
-            element={
-              <PlaceholderPage
-                title="Admin"
-                description="Upload and manage shared tracks."
-              />
-            }
-          />
+          <Route index element={<SongsPage />} />
+          <Route path="song/:id" element={<SongDetailPage />} />
+          <Route path="admin" element={<AdminPlaceholder />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
