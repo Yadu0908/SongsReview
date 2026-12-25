@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { Song } from '../types/song.ts'
 import { formatUploadDate } from '../utils/format.ts'
+import { Equaliser } from './Equaliser.tsx'
 
 interface SongCardProps {
   song: Song
@@ -63,11 +64,14 @@ export function SongCard({
       </div>
 
       <div className="song-card__body">
-        <h3 className="song-card__title">
-          <Link to={`/song/${encodeURIComponent(song.id)}`} className="song-card__title-link">
-            {song.title}
-          </Link>
-        </h3>
+        <div className="song-card__title-row">
+          {isCurrent ? <Equaliser playing={isPlaying} /> : null}
+          <h3 className="song-card__title">
+            <Link to={`/song/${encodeURIComponent(song.id)}`} className="song-card__title-link">
+              {song.title}
+            </Link>
+          </h3>
+        </div>
         <time className="song-card__date num" dateTime={song.uploadedAt}>
           {formatUploadDate(song.uploadedAt)}
         </time>

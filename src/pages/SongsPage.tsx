@@ -1,6 +1,7 @@
 import { Pause, Play } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { Equaliser } from '../components/Equaliser.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
 import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
@@ -89,7 +90,10 @@ export function SongsPage() {
             </Link>
 
             <div className="latest-drop__info">
-              <span className="latest-drop__label">Latest drop</span>
+              <span className="latest-drop__label">
+                {isLatestPlaying ? <Equaliser playing /> : null}
+                <span>Latest drop</span>
+              </span>
               <h2 className="latest-drop__title">
                 <Link
                   to={`/song/${encodeURIComponent(latestSong.id)}`}

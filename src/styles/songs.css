@@ -69,6 +69,9 @@
 }
 
 .latest-drop__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   color: var(--color-accent);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -273,7 +276,15 @@
   padding-inline: var(--space-3xs);
 }
 
+.song-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
 .song-card__title {
+  min-width: 0;
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: 500;

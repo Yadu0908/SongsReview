@@ -33,6 +33,7 @@ import {
 } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { Equaliser } from '../components/Equaliser.tsx'
 import { EmptyState, ErrorState } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
@@ -589,6 +590,7 @@ export default function AdminPage() {
                       />
                       <div className="admin-row__info">
                         <div className="admin-row__title-line">
+                          {isCurrent ? <Equaliser playing={isPlaying} /> : null}
                           <Link
                             to={`/song/${encodeURIComponent(song.id)}`}
                             className="admin-row__title"
