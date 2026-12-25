@@ -1,0 +1,29 @@
+import type {
+  GetSongOptions,
+  ListSongsOptions,
+  Song,
+  UpdateSongInput,
+  UploadRequestOptions,
+  UploadSongInput,
+} from '../types/song.ts'
+import { mockSongService } from './mockSongService.ts'
+
+/**
+ * Single typed data-access boundary for songs.
+ * Swap `mockSongService` for the real Cloudflare Worker API client in Phase 2
+ * without changing UI components.
+ *
+ * Security note: `includeHidden` exists strictly for the in-memory mock so the
+ * frontend can show hidden songs on /admin while keeping them off / and
+ * /song/:id. The real API must decide visibility from the verified admin
+ * session on the server, never from a client-supplied flag.
+ */
+export interface SongService {
+  list(options?: ListSongsOptions): Promise<Song[]>
+  get(id: string, options?: GetSongOptions): Promise<Song | null>
+  upload(input: UploadSongInput, options?: UploadRequestOptions): Promise<Song>
+  update(input: UpdateSongInput): Promise<Song>
+  delete(id: string): Promise<void>
+}
+
+export const songService: SongService = mockSongService

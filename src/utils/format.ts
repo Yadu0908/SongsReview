@@ -1,0 +1,125 @@
+import type { AudioFormat } from '../types/song.ts'
+
+const WAV_EXTENSIONS = ['.wav', '.wave']
+const FLAC_EXTENSIONS = ['.flac']
+const WAV_MIMES = new Set(['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'])
+const FLAC_MIMES = new Set(['audio/flac', 'audio/x-flac'])
+
+const MAX_COVER_BYTES = 10 * 1024 * 1024
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    return '0:00'
+  }
+  const rounded = Math.floor(seconds)
+  const hours = Math.floor(rounded / 3600)
+  const mins = Math.floor((rounded % 3600) / 60)
+  const secs = rounded % 60
+  const paddedSecs = String(secs).padStart(2, '0')
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, '0')}:${paddedSecs}`
+  }
+  return `${mins}:${paddedSecs}`
+}
+
+export function formatUploadDate(isoDate: string): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown date'
+  }
+
+  const now = new Date()
+  const diffDays = Math.floor((now.getTime() - date.getTime()) / DAY_MS)
+  if (diffDays <= 0) {
+    return 'Today'
+  }
+  if (diffDays === 1) {
+    return 'Yesterday'
+  }
+  if (diffDays < 7) {
+    return `${diffDays} days ago`
+  }
+
+  const sameYear = date.getFullYear() === now.getFullYear()
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return '0 B'
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(0)} KB`
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function validateSongName(value: string): string | null {
+  const trimmed = value.trim()
+  if (trimmed.length === 0) {
+    return 'Enter a song name.'
+  }
+  if (trimmed.length > 120) {
+    return 'Song name must be 120 characters or fewer.'
+  }
+  return null
+}
+
+function lowerExtension(fileName: string): string {
+  const idx = fileName.lastIndexOf('.')
+  return idx >= 0 ? fileName.slice(idx).toLowerCase() : ''
+}
+
+export function validateAudioFile(file: File | null): string | null {
+  if (!file) {
+    return 'Choose a WAV or FLAC audio file.'
+  }
+  const ext = lowerExtension(file.name)
+  const mime = file.type.toLowerCase()
+  const isWav = WAV_EXTENSIONS.includes(ext) || WAV_MIMES.has(mime)
+  const isFlac = FLAC_EXTENSIONS.includes(ext) || FLAC_MIMES.has(mime)
+
+  if (!isWav && !isFlac) {
+    return 'Only WAV and FLAC files are supported.'
+  }
+  if (file.size === 0) {
+    return 'The selected audio file is empty.'
+  }
+  return null
+}
+
+export function getAudioFormat(file: File): AudioFormat {
+  const ext = lowerExtension(file.name)
+  const mime = file.type.toLowerCase()
+  if (FLAC_EXTENSIONS.includes(ext) || FLAC_MIMES.has(mime)) {
+    return 'FLAC'
+  }
+  return 'WAV'
+}
+
+export function validateCoverFile(file: File | null): string | null {
+  if (!file) {
+    return null
+  }
+  if (!file.type.startsWith('image/')) {
+    return 'Cover must be an image file (PNG, JPG, WebP, etc.).'
+  }
+  if (file.size > MAX_COVER_BYTES) {
+    return 'Cover image must be 10 MB or smaller.'
+  }
+  return null
+}
+
+export function nameFromFileName(fileName: string): string {
+  const dot = fileName.lastIndexOf('.')
+  const base = dot > 0 ? fileName.slice(0, dot) : fileName
+  return base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
