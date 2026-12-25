@@ -1,12 +1,12 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { ThemeMode } from '../context/themeUtils.ts'
 import { useTheme } from '../hooks/useTheme.ts'
 
 const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; icon: ReactNode }> = [
-  { mode: 'dark', label: 'Dark', icon: <Moon size={15} aria-hidden="true" /> },
-  { mode: 'light', label: 'Light', icon: <Sun size={15} aria-hidden="true" /> },
-  { mode: 'system', label: 'System', icon: <Monitor size={15} aria-hidden="true" /> },
+  { mode: 'dark', label: 'Dark', icon: <Moon size={13} aria-hidden="true" /> },
+  { mode: 'light', label: 'Light', icon: <Sun size={13} aria-hidden="true" /> },
+  { mode: 'system', label: 'System', icon: <Monitor size={13} aria-hidden="true" /> },
 ]
 
 export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
@@ -27,8 +27,20 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
     )
   }
 
+  const activeIndex = Math.max(
+    0,
+    OPTIONS.findIndex((item) => item.mode === theme),
+  )
+  const trackStyle = { '--theme-index': String(activeIndex) } as CSSProperties
+
   return (
-    <div className="theme-switcher" role="radiogroup" aria-label="Color theme">
+    <div
+      className="theme-switcher"
+      role="radiogroup"
+      aria-label="Color theme"
+      style={trackStyle}
+    >
+      <span className="theme-switcher__thumb" aria-hidden="true" />
       {OPTIONS.map((option) => {
         const isActive = theme === option.mode
         return (

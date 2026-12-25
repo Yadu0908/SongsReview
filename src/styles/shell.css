@@ -3,6 +3,7 @@
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   background: var(--color-paper);
+  transition: grid-template-columns var(--dur-short) var(--ease-out);
 }
 
 .app-shell.is-sidebar-collapsed {
@@ -45,7 +46,9 @@
   justify-content: space-between;
   gap: var(--space-sm);
   border-bottom: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-paper-2);
+  background: var(--color-player-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .mobile-topbar__brand {
@@ -79,8 +82,10 @@
   gap: var(--space-lg);
   padding: var(--space-sm) var(--space-sm) calc(var(--player-height) + var(--space-sm));
   border-right: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-paper-2);
+  background: var(--color-sidebar);
+  box-shadow: var(--edge-light);
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .sidebar__top {
@@ -96,23 +101,33 @@
   min-height: 40px;
 }
 
+.sidebar__collapse-btn {
+  flex-shrink: 0;
+}
+
 .sidebar__close-btn {
   display: none;
+  flex-shrink: 0;
 }
 
 .sidebar__brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  flex: 1;
   min-width: 0;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: var(--text-md);
+  font-size: 0.95rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-decoration: none;
   white-space: nowrap;
-  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .sidebar__logo {
@@ -124,8 +139,7 @@
 }
 
 .sidebar__wordmark {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar__nav {
@@ -180,6 +194,11 @@
 .sidebar__label {
   overflow: hidden;
   text-overflow: ellipsis;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 /* Collapsed desktop rail */
@@ -200,6 +219,9 @@
 
 .sidebar.is-collapsed .sidebar__brand,
 .sidebar.is-collapsed .sidebar__label {
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
   display: none;
 }
 
@@ -286,6 +308,9 @@
   .sidebar.is-collapsed .sidebar__brand,
   .sidebar.is-collapsed .sidebar__label {
     display: inline-flex;
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
   }
 
   .sidebar.is-collapsed .sidebar__link {
