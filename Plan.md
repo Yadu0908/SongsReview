@@ -4,7 +4,15 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 
 ## Stack
 
+### Phase 1 (current): Frontend UI with mock data
 - React + TypeScript + Vite
+- React Router (`react-router-dom`)
+- TanStack Query (`@tanstack/react-query`)
+- Lucide icons (`lucide-react`)
+- Plain CSS with theme tokens (dark default, light, system)
+- Typed mock service layer (swappable for the real API later)
+
+### Phase 2 (later, not set up yet): Cloudflare backend
 - Cloudflare Workers (API and hosting)
 - Cloudflare R2 (songs and cover images)
 - Cloudflare D1 (database)
@@ -13,22 +21,24 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 
 - Songs are mostly WAV or FLAC. FLAC is preferred (lossless and smaller).
 - Listeners don't log in. Only the admin does, from `/admin`.
-- Same UI for everyone. The admin just gets an extra Manage tab.
-- All songs show in the Songs tab, except the ones marked hidden.
-- Hiding a tab is not security. The Worker must check admin access on every upload, edit and delete request.
+- All songs show in the Songs page, except the ones marked hidden.
+- During Phase 1, `/admin` has no real login and uses in-memory/session mock data only. It is not secured until the Worker exists.
+- Hiding a nav item or route is not security. In Phase 2, the Worker must check admin access on every upload, edit, hide and delete request.
 - Secrets stay in `.dev.vars` (local) and Cloudflare secrets (live). Never commit them.
 
 ## Features
 
 ### V1: basic sharing
 
-- [ ] Admin login
-- [ ] Upload WAV/FLAC with title and cover, with a progress bar
-- [ ] Edit, delete, hide and copy link
-- [ ] Songs list
-- [ ] Song page with player (play, pause, seek, volume)
-- [ ] Mobile friendly
-- [ ] WhatsApp link preview with title and cover
+- [ ] Left collapsible sidebar (drawer on mobile), persistent bottom player bar
+- [ ] Light, dark and system theme (dark default, saved in `localStorage`, no flash on load)
+- [ ] Songs page grouped by age: Recent (< 7 days), Older than a week (7–14 days), More than two weeks (> 14 days)
+- [ ] Song page (`/song/:id`) with large cover, title, description, play button and copy link
+- [ ] Admin page (`/admin`): drag-and-drop/picker upload (WAV/FLAC), edit, delete (with confirmation), hide and copy link
+- [ ] Bottom-right multi-upload popup with progress, cancel, retry, success state and minimise
+- [ ] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
+- [ ] Admin login (Phase 2)
+- [ ] WhatsApp link preview with title and cover (Phase 2)
 
 ### V2
 
@@ -42,14 +52,30 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - [ ] Private links
 - [ ] Waveform player
 
-## Build steps (V1)
+## Build order (V1)
 
-Run one prompt at a time. Test it, commit, then move to the next.
+Work in small parts. Test each part, commit, then move to the next.
 
-### [ ] Step 1: Setup
+### Phase 1: Frontend UI first (mock data)
+
+Do not set up Cloudflare (Workers, R2, D1) during Phase 1.
+
+- [ ] **Part 1 — Setup, tokens & layout**: Remove Vite starter content, add libraries, CSS tokens/base styles, app shell with collapsible left sidebar ("Songs" top, "Admin" bottom, mobile drawer), and routing (`/`, `/song/:id`, lazy-loaded `/admin`).
+- [ ] **Part 2 — Theme**: Light, dark and system modes saved in `localStorage`, defaulting to dark, with an inline pre-paint script so there is no flash on load.
+- [ ] **Part 3 — Data layer & caching**: One typed `SongService` (`list`, `get`, `upload`, `update`, `delete`), mock implementation with simulated upload progress, generated placeholder covers, in-session playable audio for uploaded files (and generated placeholder tones for seed songs), cached with TanStack Query.
+- [ ] **Part 4 — Songs page & detail page**: Age-grouped song cards (`Recent`, `Older than a week`, `More than two weeks`, hiding empty sections) with lazy-loaded covers, plus `/song/:id` with large cover, title, description, play button and "Copy link".
+- [ ] **Part 5 — Persistent player bar**: Bottom bar that keeps playing across route changes with cover, title, previous, play/pause, next, seek, time and volume.
+- [ ] **Part 6 — Admin page & upload popup**: Code-split `/admin` (marked unsecured until backend exists) with upload form open by default (drag-and-drop/picker for WAV & FLAC, validation, optional description & cover), manage list (edit, hide, delete with confirmation, copy link), and Google Drive-style bottom-right multi-upload popup above the player bar.
+- [ ] **Part 7 — Accessibility, states & polish**: Verify loading, empty and error states, keyboard navigation, focus rings, reduced motion, and responsiveness down to 360px.
+
+### Phase 2: Cloudflare backend & deploy (later)
+
+Run one prompt at a time after Phase 1 UI is approved and complete.
+
+#### [ ] Step 1: Cloudflare setup
 
 ```
-Read README.md. Do step 1 only, setup:
+Read Plan.md. Do Phase 2, Step 1 only, setup:
 - Add a Cloudflare Worker (TypeScript) using the Cloudflare Vite plugin, so one dev command runs frontend and API.
 - Add wrangler config with an R2 binding (BUCKET) and a D1 binding (DB).
 - Add GET /api/health that checks both bindings work locally.
@@ -57,39 +83,31 @@ Read README.md. Do step 1 only, setup:
 Check current Cloudflare docs first. At the end, list the commands I need to run.
 ```
 
-### [ ] Step 2: Database and API
+#### [ ] Step 2: Database and API
 
 ```
-Read README.md. Do step 2 only:
-- D1 migration with a songs table and a versions table (one song has many versions). Song has title, cover key and hidden flag. Version has number, audio key, notes and created date.
+Read Plan.md. Do Phase 2, Step 2 only:
+- D1 migration with a songs table and a versions table (one song has many versions). Song has title, description, cover key and hidden flag. Version has number, audio key, notes and created date.
 - API to list songs and get one song. Hidden songs must not be returned or playable for non-admins.
+- Visibility of hidden songs must be decided from the verified admin session on the server, never from a client flag (such as `includeHidden`).
 - Audio and cover streaming from R2 through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC.
+- Swap the mock SongService implementation for the real API client without changing UI code.
 ```
 
-### [ ] Step 3: Admin login and upload
+#### [ ] Step 3: Admin login and upload
 
 ```
-Read README.md. Do step 3 only:
+Read Plan.md. Do Phase 2, Step 3 only:
 - /admin login with a password from a secret, using a signed HttpOnly cookie. Rate limit wrong attempts.
-- Manage tab: upload, edit, delete, hide, copy link, progress bar.
 - Upload files directly to R2 with presigned URLs. Validate type and size.
 - Presigned URLs need real R2 credentials and bucket CORS, so tell me exactly what to set up.
-- Protect every admin API route on the Worker.
+- Protect every admin API route on the Worker (upload, edit, hide, delete).
 ```
 
-### [ ] Step 4: Songs list and player
+#### [ ] Step 4: WhatsApp preview and deploy
 
 ```
-Read README.md. Do step 4 only:
-- Songs tab with cover and title.
-- /song/:id page with play, pause, seek and volume.
-- Clean, mobile first UI. Handle loading, empty and error states.
-```
-
-### [ ] Step 5: WhatsApp preview and deploy
-
-```
-Read README.md. Do step 5 only:
+Read Plan.md. Do Phase 2, Step 4 only:
 - Worker adds Open Graph tags (title, cover) for /song/:id. Hidden songs must not leak details.
 - Give me the deploy steps: create R2 and D1, run migrations, set secrets, deploy.
 ```

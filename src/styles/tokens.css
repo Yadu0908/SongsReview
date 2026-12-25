@@ -1,0 +1,139 @@
+:root {
+  color-scheme: dark;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 36px;
+  --space-2xl: 56px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  --z-base: 1;
+  --z-raised: 10;
+  --z-player: 200;
+  --z-upload: 260;
+  --z-drawer-backdrop: 340;
+  --z-drawer: 350;
+  --z-modal: 450;
+
+  --sidebar-width: 228px;
+  --sidebar-collapsed-width: 68px;
+  --topbar-height: 56px;
+  --player-height: 80px;
+  --container-max: 1320px;
+
+  --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --tracking-display: -0.03em;
+  --display-weight: 500;
+
+  --radius-part: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+
+  /* Default dark palette — Ribbon two-in-the-morning */
+  --color-paper: oklch(13.2% 0.022 258);
+  --color-paper-2: oklch(16.4% 0.022 258);
+  --color-paper-3: oklch(20.2% 0.022 258);
+  --color-paper-4: oklch(24.2% 0.022 258);
+  --color-scrim: oklch(8% 0.02 258 / 0.66);
+
+  --color-ink: oklch(93.5% 0.012 85);
+  --color-ink-2: oklch(84% 0.015 255);
+  --color-muted: oklch(72% 0.02 255);
+  --color-rule: oklch(27% 0.02 258);
+  --color-rule-2: oklch(22% 0.018 258);
+
+  --color-accent: oklch(82% 0.095 68);
+  --color-accent-hover: oklch(86% 0.09 68);
+  --color-accent-soft: oklch(24% 0.04 68);
+  --color-accent-ink: oklch(20% 0.03 62);
+  --color-focus: oklch(82% 0.095 68);
+
+  --color-error: oklch(70% 0.16 27);
+  --color-error-soft: oklch(23% 0.055 27);
+  --color-error-border: oklch(46% 0.11 27);
+  --color-success: oklch(75% 0.12 155);
+  --color-success-soft: oklch(22% 0.045 155);
+  --color-success-border: oklch(45% 0.08 155);
+  --color-warn: oklch(80% 0.11 75);
+  --color-warn-soft: oklch(24% 0.045 75);
+
+  --metal-hi: oklch(44% 0.012 255);
+  --metal-lo: oklch(25% 0.014 255);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.08);
+  --edge-inset: inset 0 1px 2px oklch(5% 0.01 258 / 0.55);
+  --shadow-part: 0 1px 0 oklch(8% 0.01 258 / 0.65), 0 8px 18px -6px oklch(8% 0.01 258 / 0.5);
+  --shadow-panel: 0 1px 0 oklch(8% 0.01 258 / 0.45), 0 18px 40px -16px oklch(5% 0.01 258 / 0.68);
+  --shadow-overlay: 0 20px 48px -14px oklch(5% 0.015 258 / 0.8);
+  --body-weight: 400;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Light palette — Ribbon dawn */
+  --color-paper: oklch(98.2% 0.008 82);
+  --color-paper-2: oklch(95.8% 0.011 82);
+  --color-paper-3: oklch(92.3% 0.014 82);
+  --color-paper-4: oklch(88.2% 0.015 82);
+  --color-scrim: oklch(18% 0.012 80 / 0.42);
+
+  --color-ink: oklch(18% 0.006 80);
+  --color-ink-2: oklch(30% 0.008 80);
+  --color-muted: oklch(45% 0.012 80);
+  --color-rule: oklch(88% 0.011 82);
+  --color-rule-2: oklch(92.5% 0.009 82);
+
+  --color-accent: oklch(44% 0.075 190);
+  --color-accent-hover: oklch(39% 0.078 190);
+  --color-accent-soft: oklch(92% 0.028 190);
+  --color-accent-ink: oklch(98% 0.006 85);
+  --color-focus: oklch(46% 0.09 190);
+
+  --color-error: oklch(47% 0.17 27);
+  --color-error-soft: oklch(94.5% 0.032 27);
+  --color-error-border: oklch(78% 0.09 27);
+  --color-success: oklch(40% 0.105 155);
+  --color-success-soft: oklch(93.5% 0.034 155);
+  --color-success-border: oklch(75% 0.07 155);
+  --color-warn: oklch(48% 0.115 70);
+  --color-warn-soft: oklch(94% 0.04 82);
+
+  --metal-hi: oklch(97% 0.006 85);
+  --metal-lo: oklch(85% 0.01 85);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --edge-inset: inset 0 1px 2px oklch(20% 0.01 80 / 0.14);
+  --shadow-part: 0 1px 0 oklch(20% 0.01 80 / 0.18), 0 8px 16px -6px oklch(20% 0.01 80 / 0.22);
+  --shadow-panel: 0 1px 0 oklch(20% 0.01 80 / 0.1), 0 18px 40px -16px oklch(20% 0.02 80 / 0.22);
+  --shadow-overlay: 0 20px 44px -14px oklch(20% 0.02 80 / 0.26);
+  --body-weight: 400;
+}
+
+@media (max-width: 48rem) {
+  :root {
+    --player-height: 112px;
+  }
+}

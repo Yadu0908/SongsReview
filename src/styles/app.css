@@ -1,0 +1,6 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: Ribbon (deal 2/3, seed songreviewweb-music-listening-review-7b57·c2af5b2a·2026-12-25·r0)
+ * nav: collapsible left sidebar with mobile drawer · signature: persistent bottom player with machined studio controls · states: loading, empty, error, full · ribbon: two-in-the-morning (dark default) + dawn (light)
+ * axes: dark/grotesk-sans/amber · modes: dark+light+system · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S5 R5 V5 · weakest: H, Instrument Sans + Figtree keep app chrome calm without competing with generated covers */
+@import url("./tokens.css");
+@import url("./base.css");
