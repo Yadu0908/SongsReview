@@ -5,6 +5,7 @@ import './styles/app.css'
 import App from './App.tsx'
 import { PlayerProvider } from './context/PlayerContext.tsx'
 import { ThemeProvider } from './context/ThemeContext.tsx'
+import { UploadProvider } from './context/UploadContext.tsx'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <PlayerProvider>
-          <App />
+          <UploadProvider>
+            <App />
+          </UploadProvider>
         </PlayerProvider>
       </ThemeProvider>
     </QueryClientProvider>

@@ -1,18 +1,26 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SongDetailPage } from './pages/SongDetailPage.tsx'
 import { SongsPage } from './pages/SongsPage.tsx'
 
-function AdminPlaceholder() {
+// Code-split /admin so listeners on / never download admin management code.
+const AdminPage = lazy(() => import('./pages/AdminPage.tsx'))
+
+function AdminLoadingFallback() {
   return (
-    <section>
+    <section aria-label="Loading admin page">
       <div className="page-header">
         <div>
-          <h1>Admin</h1>
-          <p className="page-header__subtitle">Upload and manage shared tracks.</p>
+          <div className="skeleton" style={{ height: '30px', width: '120px' }} />
+          <div
+            className="skeleton"
+            style={{ height: '16px', width: '260px', marginTop: 'var(--space-xs)' }}
+          />
         </div>
       </div>
+      <div className="skeleton" style={{ height: '240px', borderRadius: 'var(--radius-panel)' }} />
     </section>
   )
 }
@@ -24,7 +32,14 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<SongsPage />} />
           <Route path="song/:id" element={<SongDetailPage />} />
-          <Route path="admin" element={<AdminPlaceholder />} />
+          <Route
+            path="admin"
+            element={
+              <Suspense fallback={<AdminLoadingFallback />}>
+                <AdminPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

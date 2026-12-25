@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { PlayerBar } from './PlayerBar.tsx'
 import { Sidebar } from './Sidebar.tsx'
+import { UploadPopup } from './UploadPopup.tsx'
 
 const COLLAPSE_STORAGE_KEY = 'srw-sidebar-collapsed'
 
@@ -97,6 +98,7 @@ export function AppShell() {
         </main>
       </div>
 
+      <UploadPopup />
       <PlayerBar />
     </div>
   )
