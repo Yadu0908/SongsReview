@@ -2,7 +2,7 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 3px;
+  padding: var(--space-2xs);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-pill);
   background: var(--color-paper);
@@ -12,10 +12,10 @@
 
 .theme-switcher__thumb {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / 3);
+  top: var(--space-2xs);
+  bottom: var(--space-2xs);
+  left: var(--space-2xs);
+  width: calc((100% - var(--space-xs)) / 3);
   border-radius: var(--radius-pill);
   border: var(--rule-hair) solid var(--color-rule);
   background: var(--color-paper-3);

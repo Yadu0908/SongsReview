@@ -68,7 +68,7 @@
   gap: var(--space-xs);
 }
 
-.latest-drop__label {
+.latest-drop__status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);

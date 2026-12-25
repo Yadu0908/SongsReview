@@ -66,82 +66,91 @@ export function SongsPage() {
       ) : null}
 
       {!isLoading && !isError && latestSong ? (
-        <article
-          className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
-          style={glowStyle(latestGlow)}
-          aria-label={`Latest drop: ${latestSong.title}`}
-        >
-          <div className="latest-drop__backdrop" aria-hidden="true" />
-          <div className="latest-drop__content">
-            <Link
-              to={`/song/${encodeURIComponent(latestSong.id)}`}
-              className="latest-drop__cover-link"
-              aria-label={`Open ${latestSong.title}`}
-            >
-              <img
-                src={latestSong.coverUrl}
-                alt={`Cover art for ${latestSong.title}`}
-                className="latest-drop__cover"
-                decoding="async"
-                fetchPriority="high"
-                width={400}
-                height={400}
-              />
-            </Link>
-
-            <div className="latest-drop__info">
-              <span className="latest-drop__label">
-                {isLatestPlaying ? <Equaliser playing /> : null}
-                <span>Latest drop</span>
+        <section className="songs-section" aria-labelledby="latest-drop-heading">
+          <div className="songs-section__header">
+            <h2 id="latest-drop-heading" className="songs-section__title">
+              Latest drop
+            </h2>
+            {isLatestPlaying ? (
+              <span className="latest-drop__status">
+                <Equaliser playing />
+                <span>Playing</span>
               </span>
-              <h2 className="latest-drop__title">
-                <Link
-                  to={`/song/${encodeURIComponent(latestSong.id)}`}
-                  className="latest-drop__title-link"
-                >
-                  {latestSong.title}
-                </Link>
-              </h2>
-              {latestSong.description ? (
-                <p className="latest-drop__description">{latestSong.description}</p>
-              ) : null}
-              <div className="latest-drop__meta num">
-                <time dateTime={latestSong.uploadedAt}>
-                  {formatUploadDate(latestSong.uploadedAt)}
-                </time>
-                <span>{latestSong.audioFormat}</span>
-                {latestSong.durationSeconds > 0 ? (
-                  <span>{formatDuration(latestSong.durationSeconds)}</span>
+            ) : null}
+          </div>
+
+          <article
+            className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
+            style={glowStyle(latestGlow)}
+          >
+            <div className="latest-drop__backdrop" aria-hidden="true" />
+            <div className="latest-drop__content">
+              <Link
+                to={`/song/${encodeURIComponent(latestSong.id)}`}
+                className="latest-drop__cover-link"
+                aria-label={`Open ${latestSong.title}`}
+              >
+                <img
+                  src={latestSong.coverUrl}
+                  alt={`Cover art for ${latestSong.title}`}
+                  className="latest-drop__cover"
+                  decoding="async"
+                  fetchPriority="high"
+                  width={400}
+                  height={400}
+                />
+              </Link>
+
+              <div className="latest-drop__info">
+                <h3 className="latest-drop__title">
+                  <Link
+                    to={`/song/${encodeURIComponent(latestSong.id)}`}
+                    className="latest-drop__title-link"
+                  >
+                    {latestSong.title}
+                  </Link>
+                </h3>
+                {latestSong.description ? (
+                  <p className="latest-drop__description">{latestSong.description}</p>
                 ) : null}
-              </div>
-              <div className="latest-drop__actions">
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => playSong(latestSong, flatOrderedSongs)}
-                >
-                  {isLatestPlaying ? (
-                    <>
-                      <Pause size={15} fill="currentColor" aria-hidden="true" />
-                      <span>Pause</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play size={15} fill="currentColor" aria-hidden="true" />
-                      <span>Play</span>
-                    </>
-                  )}
-                </button>
-                <Link
-                  to={`/song/${encodeURIComponent(latestSong.id)}`}
-                  className="btn"
-                >
-                  Open song
-                </Link>
+                <div className="latest-drop__meta num">
+                  <time dateTime={latestSong.uploadedAt}>
+                    {formatUploadDate(latestSong.uploadedAt)}
+                  </time>
+                  <span>{latestSong.audioFormat}</span>
+                  {latestSong.durationSeconds > 0 ? (
+                    <span>{formatDuration(latestSong.durationSeconds)}</span>
+                  ) : null}
+                </div>
+                <div className="latest-drop__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => playSong(latestSong, flatOrderedSongs)}
+                  >
+                    {isLatestPlaying ? (
+                      <>
+                        <Pause size={15} fill="currentColor" aria-hidden="true" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play size={15} fill="currentColor" aria-hidden="true" />
+                        <span>Play</span>
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    to={`/song/${encodeURIComponent(latestSong.id)}`}
+                    className="btn"
+                  >
+                    Open song
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
-        </article>
+          </article>
+        </section>
       ) : null}
 
       {!isLoading && !isError && sections.length > 0 ? (

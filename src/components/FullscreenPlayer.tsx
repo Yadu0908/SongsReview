@@ -61,7 +61,7 @@ export function FullscreenPlayer({ open, onClose }: FullscreenPlayerProps) {
     }
   }, [open, onClose])
 
-  if (!currentSong) {
+  if (!currentSong || !open) {
     return null
   }
 
@@ -77,12 +77,11 @@ export function FullscreenPlayer({ open, onClose }: FullscreenPlayerProps) {
 
   return (
     <div
-      className={open ? 'fs-player is-open' : 'fs-player'}
+      className="fs-player"
       style={glowStyle(coverGlow)}
       role="dialog"
       aria-modal="true"
       aria-label="Full screen player"
-      aria-hidden={!open}
     >
       <div className="fs-player__backdrop" aria-hidden="true" />
       <div className="fs-player__inner">

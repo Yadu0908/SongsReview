@@ -32,7 +32,7 @@
 .eq {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-3xs);
   height: 11px;
   flex-shrink: 0;
 }
@@ -429,22 +429,19 @@
     inset: 0;
     z-index: var(--z-fullscreen-player);
     background: var(--color-paper);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(100%);
+    opacity: 1;
+    transform: translateY(0);
+    overflow-y: auto;
     transition:
       transform var(--dur-med) var(--ease-out),
-      opacity var(--dur-short) var(--ease-out),
-      visibility var(--dur-med) var(--ease-out);
-    overflow-y: auto;
+      opacity var(--dur-short) var(--ease-out);
   }
 
-  .fs-player.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0);
+  @starting-style {
+    .fs-player {
+      opacity: 0;
+      transform: translateY(100%);
+    }
   }
 
   .fs-player__backdrop {

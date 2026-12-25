@@ -3,7 +3,6 @@
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   background: var(--color-paper);
-  transition: grid-template-columns var(--dur-short) var(--ease-out);
 }
 
 .app-shell.is-sidebar-collapsed {
@@ -143,6 +142,14 @@
   transition:
     opacity var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
+}
+
+@starting-style {
+  .sidebar__brand,
+  .sidebar__label {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
 }
 
 .sidebar__logo {
