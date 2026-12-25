@@ -34,8 +34,10 @@
 /* Mobile top bar (hidden on desktop) */
 .mobile-topbar {
   display: none;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: var(--z-raised);
   height: var(--topbar-height);
   padding: 0 var(--space-sm);
@@ -245,7 +247,8 @@
   }
 
   .app-main {
-    padding: var(--space-md) var(--space-md) calc(var(--player-height) + var(--space-lg));
+    padding: calc(var(--topbar-height) + var(--space-md)) var(--space-md)
+      calc(var(--player-height) + var(--space-lg));
   }
 
   .sidebar,

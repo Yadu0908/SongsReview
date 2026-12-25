@@ -30,13 +30,13 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 
 ### V1: basic sharing
 
-- [ ] Left collapsible sidebar (drawer on mobile), persistent bottom player bar
-- [ ] Light, dark and system theme (dark default, saved in `localStorage`, no flash on load)
-- [ ] Songs page grouped by age: Recent (< 7 days), Older than a week (7–14 days), More than two weeks (> 14 days)
-- [ ] Song page (`/song/:id`) with large cover, title, description, play button and copy link
-- [ ] Admin page (`/admin`): drag-and-drop/picker upload (WAV/FLAC), edit, delete (with confirmation), hide and copy link
-- [ ] Bottom-right multi-upload popup with progress, cancel, retry, success state and minimise
-- [ ] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
+- [x] Left collapsible sidebar (drawer on mobile), persistent bottom player bar
+- [x] Light, dark and system theme (dark default, saved in `localStorage`, no flash on load)
+- [x] Songs page grouped by age: Recent (< 7 days), Older than a week (7–14 days), More than two weeks (> 14 days)
+- [x] Song page (`/song/:id`) with large cover, title, description, play button and copy link
+- [x] Admin page (`/admin`): drag-and-drop/picker upload (WAV/FLAC), edit, delete (with confirmation), hide and copy link
+- [x] Bottom-right multi-upload popup with progress, cancel, retry, success state and minimise
+- [x] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
 - [ ] Admin login (Phase 2)
 - [ ] WhatsApp link preview with title and cover (Phase 2)
 
@@ -60,13 +60,13 @@ Work in small parts. Test each part, commit, then move to the next.
 
 Do not set up Cloudflare (Workers, R2, D1) during Phase 1.
 
-- [ ] **Part 1 — Setup, tokens & layout**: Remove Vite starter content, add libraries, CSS tokens/base styles, app shell with collapsible left sidebar ("Songs" top, "Admin" bottom, mobile drawer), and routing (`/`, `/song/:id`, lazy-loaded `/admin`).
-- [ ] **Part 2 — Theme**: Light, dark and system modes saved in `localStorage`, defaulting to dark, with an inline pre-paint script so there is no flash on load.
-- [ ] **Part 3 — Data layer & caching**: One typed `SongService` (`list`, `get`, `upload`, `update`, `delete`), mock implementation with simulated upload progress, generated placeholder covers, in-session playable audio for uploaded files (and generated placeholder tones for seed songs), cached with TanStack Query.
-- [ ] **Part 4 — Songs page & detail page**: Age-grouped song cards (`Recent`, `Older than a week`, `More than two weeks`, hiding empty sections) with lazy-loaded covers, plus `/song/:id` with large cover, title, description, play button and "Copy link".
-- [ ] **Part 5 — Persistent player bar**: Bottom bar that keeps playing across route changes with cover, title, previous, play/pause, next, seek, time and volume.
-- [ ] **Part 6 — Admin page & upload popup**: Code-split `/admin` (marked unsecured until backend exists) with upload form open by default (drag-and-drop/picker for WAV & FLAC, validation, optional description & cover), manage list (edit, hide, delete with confirmation, copy link), and Google Drive-style bottom-right multi-upload popup above the player bar.
-- [ ] **Part 7 — Accessibility, states & polish**: Verify loading, empty and error states, keyboard navigation, focus rings, reduced motion, and responsiveness down to 360px.
+- [x] **Part 1 — Setup, tokens & layout**: Remove Vite starter content, add libraries, CSS tokens/base styles, app shell with collapsible left sidebar ("Songs" top, "Admin" bottom, mobile drawer), and routing (`/`, `/song/:id`, lazy-loaded `/admin`).
+- [x] **Part 2 — Theme**: Light, dark and system modes saved in `localStorage`, defaulting to dark, with an inline pre-paint script so there is no flash on load.
+- [x] **Part 3 — Data layer & caching**: One typed `SongService` (`list`, `get`, `upload`, `update`, `delete`), mock implementation with simulated upload progress, generated placeholder covers, in-session playable audio for uploaded files (and generated placeholder tones for seed songs), cached with TanStack Query.
+- [x] **Part 4 — Songs page & detail page**: Age-grouped song cards (`Recent`, `Older than a week`, `More than two weeks`, hiding empty sections) with lazy-loaded covers, plus `/song/:id` with large cover, title, description, play button and "Copy link".
+- [x] **Part 5 — Persistent player bar**: Bottom bar that keeps playing across route changes with cover, title, previous, play/pause, next, seek, time and volume.
+- [x] **Part 6 — Admin page & upload popup**: Code-split `/admin` (marked unsecured until backend exists) with upload form open by default (drag-and-drop/picker for WAV & FLAC, validation, optional description & cover), manage list (edit, hide, delete with confirmation, copy link), and Google Drive-style bottom-right multi-upload popup above the player bar.
+- [x] **Part 7 — Accessibility, states & polish**: Verify loading, empty and error states, keyboard navigation, focus rings, reduced motion, and responsiveness down to 360px.
 
 ### Phase 2: Cloudflare backend & deploy (later)
 

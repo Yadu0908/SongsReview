@@ -55,8 +55,8 @@ export function SongDetailPage() {
               src={song.coverUrl}
               alt={`Cover art for ${song.title}`}
               className="detail-cover"
-              loading="lazy"
               decoding="async"
+              fetchPriority="high"
               width={400}
               height={400}
             />
