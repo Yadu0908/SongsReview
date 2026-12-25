@@ -1,9 +1,12 @@
+import { Pause, Play } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
+import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
+import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { groupSongsByAge } from '../utils/grouping.ts'
 
 export function SongsPage() {
@@ -21,6 +24,11 @@ export function SongsPage() {
     () => sections.flatMap((section) => section.songs),
     [sections],
   )
+
+  const latestSong = flatOrderedSongs[0] ?? null
+  const latestGlow = useCoverPalette(latestSong)
+  const isLatestCurrent = latestSong !== null && currentSong?.id === latestSong.id
+  const isLatestPlaying = isLatestCurrent && isPlaying
 
   return (
     <section className="songs-page" aria-labelledby="songs-heading">
@@ -56,6 +64,82 @@ export function SongsPage() {
         />
       ) : null}
 
+      {!isLoading && !isError && latestSong ? (
+        <article
+          className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
+          style={glowStyle(latestGlow)}
+          aria-label={`Latest drop: ${latestSong.title}`}
+        >
+          <div className="latest-drop__backdrop" aria-hidden="true" />
+          <div className="latest-drop__content">
+            <Link
+              to={`/song/${encodeURIComponent(latestSong.id)}`}
+              className="latest-drop__cover-link"
+              aria-label={`Open ${latestSong.title}`}
+            >
+              <img
+                src={latestSong.coverUrl}
+                alt={`Cover art for ${latestSong.title}`}
+                className="latest-drop__cover"
+                decoding="async"
+                fetchPriority="high"
+                width={400}
+                height={400}
+              />
+            </Link>
+
+            <div className="latest-drop__info">
+              <span className="latest-drop__label">Latest drop</span>
+              <h2 className="latest-drop__title">
+                <Link
+                  to={`/song/${encodeURIComponent(latestSong.id)}`}
+                  className="latest-drop__title-link"
+                >
+                  {latestSong.title}
+                </Link>
+              </h2>
+              {latestSong.description ? (
+                <p className="latest-drop__description">{latestSong.description}</p>
+              ) : null}
+              <div className="latest-drop__meta num">
+                <time dateTime={latestSong.uploadedAt}>
+                  {formatUploadDate(latestSong.uploadedAt)}
+                </time>
+                <span>{latestSong.audioFormat}</span>
+                {latestSong.durationSeconds > 0 ? (
+                  <span>{formatDuration(latestSong.durationSeconds)}</span>
+                ) : null}
+              </div>
+              <div className="latest-drop__actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => playSong(latestSong, flatOrderedSongs)}
+                >
+                  {isLatestPlaying ? (
+                    <>
+                      <Pause size={15} fill="currentColor" aria-hidden="true" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={15} fill="currentColor" aria-hidden="true" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
+                <Link
+                  to={`/song/${encodeURIComponent(latestSong.id)}`}
+                  className="btn"
+                >
+                  Open song
+                </Link>
+              </div>
+            </div>
+          </div>
+        </article>
+      ) : null}
+
       {!isLoading && !isError && sections.length > 0 ? (
         <div className="songs-sections">
           {sections.map((section) => (
@@ -74,10 +158,11 @@ export function SongsPage() {
               </div>
 
               <div className="songs-grid">
-                {section.songs.map((song) => (
+                {section.songs.map((song, cardIndex) => (
                   <SongCard
                     key={song.id}
                     song={song}
+                    index={cardIndex}
                     isCurrent={currentSong?.id === song.id}
                     isPlaying={isPlaying}
                     onPlay={(selected) => playSong(selected, flatOrderedSongs)}

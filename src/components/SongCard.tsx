@@ -1,10 +1,12 @@
 import { Pause, Play } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { Song } from '../types/song.ts'
 import { formatUploadDate } from '../utils/format.ts'
 
 interface SongCardProps {
   song: Song
+  index?: number
   isCurrent?: boolean
   isPlaying?: boolean
   onPlay?: (song: Song) => void
@@ -12,14 +14,21 @@ interface SongCardProps {
 
 export function SongCard({
   song,
+  index = 0,
   isCurrent = false,
   isPlaying = false,
   onPlay,
 }: SongCardProps) {
   const showPause = isCurrent && isPlaying
+  const cardStyle = {
+    '--stagger-index': String(Math.min(index, 8)),
+  } as CSSProperties
 
   return (
-    <article className={isCurrent ? 'song-card is-current' : 'song-card'}>
+    <article
+      className={isCurrent ? 'song-card is-current' : 'song-card'}
+      style={cardStyle}
+    >
       <div className="song-card__media">
         <Link
           to={`/song/${encodeURIComponent(song.id)}`}
@@ -45,9 +54,9 @@ export function SongCard({
             aria-pressed={showPause}
           >
             {showPause ? (
-              <Pause size={18} fill="currentColor" aria-hidden="true" />
+              <Pause size={17} fill="currentColor" aria-hidden="true" />
             ) : (
-              <Play size={18} fill="currentColor" aria-hidden="true" />
+              <Play size={17} fill="currentColor" aria-hidden="true" />
             )}
           </button>
         ) : null}
