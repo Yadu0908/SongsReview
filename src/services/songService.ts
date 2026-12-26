@@ -8,12 +8,13 @@ import type {
   UploadRequestOptions,
   UploadSongInput,
 } from '../types/song.ts'
+import { apiSongService } from './apiSongService.ts'
 import { mockSongService } from './mockSongService.ts'
 
 /**
  * Single typed data-access boundary for songs.
- * Swap `mockSongService` for the real Cloudflare Worker API client in Phase 2
- * without changing UI components.
+ * Set `VITE_USE_API=true` to use the Worker API for reads (`list` and `get`);
+ * mock data stays default until the admin upload API exists (Phase 2, Step 3).
  *
  * Security note: `includeHidden` exists strictly for the in-memory mock so the
  * frontend can show hidden songs on /admin while keeping them off / and
@@ -32,4 +33,6 @@ export interface SongService {
   recordListenSession(record: ListenSessionRecord): Promise<void>
 }
 
-export const songService: SongService = mockSongService
+const useApi = import.meta.env.VITE_USE_API === 'true'
+
+export const songService: SongService = useApi ? apiSongService : mockSongService

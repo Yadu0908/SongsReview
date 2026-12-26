@@ -83,18 +83,18 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Added `GET /api/health` returning `{ ok, d1, storage }` (`200` when both succeed, `500` otherwise, no internal error details; `storage` only checks that all four `B2_*` settings exist and are non-empty). Unknown `/api/*` routes return JSON `404`.
 - [x] Added `.wrangler` and `.dev.vars` (plus `.dev.vars.*`, excluding `!.dev.vars.example`) to `.gitignore`.
 
-#### [ ] Step 2: Database and API
+#### [x] Step 2: Database and API
 
-```
-Read Plan.md. Do Phase 2, Step 2 only:
-- D1 migration with a songs table and a versions table (one song has many versions). Song has title, description, cover key, hidden flag and allow_download flag (default true). Version has number, audio key, notes and created date.
-- API to list songs and get one song. Hidden songs must not be returned or playable for non-admins.
-- Visibility of hidden songs must be decided from the verified admin session on the server, never from a client flag (such as `includeHidden`).
-- Download endpoint must enforce `allow_download` on the server and must reject downloads for hidden songs from non-admins.
-- Listen stats storage in D1: add a `listen_events` table (`id`, `song_id`, `listener_id` anonymous random UUID or hashed token, `counted_play`, `counted_full_listen`, `percent_heard`, `created_at`) or aggregated `song_stats` table (`song_id`, `total_plays`, `full_listens`, `percent_sum`, `session_count`) plus unique `(song_id, listener_id)` pairs so the Worker computes unique listeners, total plays (after 30s or 50% of duration, whichever is shorter), full listens (at least 90% actually heard, ignoring seeks), and average percent heard. Serve stats only from protected admin routes.
-- Audio and cover streaming from the private Backblaze B2 bucket (S3-compatible API) through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC. Never expose B2 credentials to the frontend.
-- Swap the mock SongService implementation for the real API client without changing UI code.
-```
+- [x] Added D1 migration `migrations/0001_init.sql` (`songs` and `versions` tables with foreign key, `UNIQUE (song_id, version_number)`, and indexes) and configured `migrations_dir` in `wrangler.jsonc`.
+- [x] Implemented `worker/b2.ts` using `aws4fetch` to sign `GET`/`HEAD` requests to the private Backblaze B2 bucket over its S3-compatible API (keys stay Worker-only; safe key checks prevent path traversal).
+- [x] Added Worker read endpoints in `worker/index.ts`:
+  - `GET /api/songs` and `GET /api/songs/:id` return public songs (`hidden = 0`) joined with their latest `version_number` version. Client-supplied `includeHidden` is ignored; no storage keys, secrets, or internal error details are exposed.
+  - `GET`/`HEAD /api/songs/:id/audio` streams from private B2 with `Range` / `If-Range` / `If-None-Match` support (`206`, `416`, `304`), `Accept-Ranges: bytes`, `ETag`, `audio/wav` or `audio/flac`, and `Cache-Control: public, max-age=300`.
+  - `GET`/`HEAD /api/songs/:id/cover` streams custom covers from private B2 with validated image content types and `ETag` (`404` when absent or hidden).
+  - `GET /api/songs/:id/download` returns `403` when `allow_download = 0`, `404` when hidden, otherwise streams with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`.
+- [x] Added `src/services/apiSongService.ts` (for `list` and `get`) selected via `VITE_USE_API=true` in `src/services/songService.ts` (mock remains default until Step 3 uploads exist). Updated `src/utils/download.ts` to hit `/api/songs/:id/download` for API tracks. No UI changes.
+- [x] Added local-only `scripts/seed-local.mjs` (reads `.dev.vars` at runtime without printing values, uploads a generated 4s WAV + PNG cover under `seed/`, and inserts 3 test songs / 4 versions into local D1 only).
+- [ ] Still pending for later steps: D1 listen stats table/endpoints (admin-only, anonymous listener ID, server-side play/full-listen validation).
 
 #### [ ] Step 3: Admin login and upload
 
