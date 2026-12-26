@@ -63,10 +63,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-player-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-bottom: var(--rule-hair) solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-highlight);
 }
 
 .mobile-topbar__brand {
@@ -100,9 +101,11 @@
   justify-content: space-between;
   gap: var(--space-lg);
   padding: var(--space-sm) var(--space-sm) calc(var(--player-clearance) + var(--space-sm));
-  border-right: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-sidebar);
-  box-shadow: var(--edge-light);
+  border-right: var(--rule-hair) solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -287,7 +290,8 @@
     z-index: var(--z-drawer);
     height: 100svh;
     padding: var(--space-sm) var(--space-sm) var(--space-md);
-    box-shadow: var(--shadow-overlay);
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
   }
 
   .sidebar__collapse-btn {

@@ -103,6 +103,19 @@
   --shadow-card-hover: 0 16px 32px -14px oklch(3% 0.02 258 / 0.85);
   --shadow-panel: 0 1px 0 oklch(6% 0.01 258 / 0.5), 0 22px 48px -18px oklch(4% 0.015 258 / 0.76);
   --shadow-overlay: 0 22px 52px -14px oklch(4% 0.015 258 / 0.84);
+
+  /* Shared frosted glass tokens (dark) */
+  --glass-bg: oklch(16.5% 0.02 258 / 0.58);
+  --glass-bg-strong: oklch(15% 0.022 258 / 0.78);
+  --glass-card-bg: oklch(18% 0.02 258 / 0.54);
+  --glass-card-bg-hover: oklch(22.5% 0.022 258 / 0.72);
+  --glass-scrim: oklch(10% 0.02 258 / 0.52);
+  --glass-border: oklch(100% 0 0 / 0.11);
+  --glass-border-strong: oklch(100% 0 0 / 0.16);
+  --glass-highlight: inset 0 1px 0 oklch(100% 0 0 / 0.12);
+  --glass-shadow: 0 18px 42px -16px oklch(3% 0.02 258 / 0.7);
+  --glass-blur: blur(22px) saturate(1.25);
+  --glass-blur-soft: blur(14px) saturate(1.15);
   --body-weight: 400;
 }
 
@@ -154,6 +167,17 @@
   --shadow-card-hover: 0 16px 30px -14px oklch(20% 0.018 80 / 0.28);
   --shadow-panel: 0 1px 0 oklch(20% 0.01 80 / 0.1), 0 18px 40px -16px oklch(20% 0.02 80 / 0.22);
   --shadow-overlay: 0 20px 44px -14px oklch(20% 0.02 80 / 0.26);
+
+  /* Shared frosted glass tokens (light) */
+  --glass-bg: oklch(99% 0.005 82 / 0.64);
+  --glass-bg-strong: oklch(98.5% 0.006 82 / 0.82);
+  --glass-card-bg: oklch(99.5% 0.003 82 / 0.62);
+  --glass-card-bg-hover: oklch(99.8% 0.002 82 / 0.82);
+  --glass-scrim: oklch(97.5% 0.008 82 / 0.56);
+  --glass-border: oklch(20% 0.01 80 / 0.1);
+  --glass-border-strong: oklch(20% 0.01 80 / 0.15);
+  --glass-highlight: inset 0 1px 0 oklch(100% 0 0 / 0.8);
+  --glass-shadow: 0 16px 36px -18px oklch(20% 0.02 80 / 0.2);
   --body-weight: 400;
 }
 

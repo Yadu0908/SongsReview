@@ -10,9 +10,10 @@
   align-items: flex-start;
   gap: var(--space-xs);
   padding: var(--space-sm) var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border);
   border-radius: var(--radius-control);
-  background: var(--color-paper-2);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-highlight);
   color: var(--color-muted);
   font-size: var(--text-xs);
   line-height: 1.45;
@@ -50,10 +51,12 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--space-lg);
   padding: var(--space-lg);
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
-  background: var(--color-card);
-  box-shadow: var(--edge-light), var(--shadow-card);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 
 .upload-form__fields {
@@ -203,15 +206,17 @@
   gap: var(--space-xs);
 }
 
-/* Managed songs list — hairline rows inside one container */
+/* Managed songs list — hairline rows inside one frosted glass container */
 .admin-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
-  background: var(--color-card);
-  box-shadow: var(--edge-light), var(--shadow-card);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
   overflow: hidden;
 }
 
@@ -385,11 +390,13 @@
 .confirm-dialog {
   width: min(420px, calc(100% - var(--space-lg)));
   padding: 0;
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
-  background: var(--color-paper-2);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   color: var(--color-ink);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 
 .confirm-dialog::backdrop {

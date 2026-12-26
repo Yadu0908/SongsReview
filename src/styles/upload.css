@@ -4,10 +4,12 @@
   bottom: calc(var(--player-clearance) + var(--space-sm));
   z-index: var(--z-upload);
   width: min(352px, calc(100% - var(--space-lg)));
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: var(--edge-light), var(--shadow-overlay);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
   overflow: hidden;
 }
 

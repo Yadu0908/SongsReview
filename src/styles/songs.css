@@ -13,10 +13,12 @@
 .latest-drop {
   position: relative;
   overflow: hidden;
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
-  background: var(--color-card);
-  box-shadow: var(--edge-light), var(--shadow-panel);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 
 .latest-drop__content {
@@ -148,17 +150,17 @@
   gap: var(--space-md);
 }
 
-/* Song card — Motion handles entrance, hover lift, and press feedback */
+/* Song card — lightweight translucent glass (no heavy blur per card for 60fps scrolling) */
 .song-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
   padding: var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule-2);
+  border: var(--rule-hair) solid var(--glass-border);
   border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: var(--shadow-card);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-highlight), var(--shadow-card);
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -166,9 +168,9 @@
 }
 
 .song-card:hover {
-  background: var(--color-paper-3);
-  border-color: var(--color-rule);
-  box-shadow: var(--shadow-card-hover);
+  background: var(--glass-card-bg-hover);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-highlight), var(--shadow-card-hover);
 }
 
 .song-card.is-current {
@@ -312,10 +314,12 @@
 .detail-hero {
   position: relative;
   overflow: hidden;
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
-  background: var(--color-card);
-  box-shadow: var(--edge-light), var(--shadow-panel);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
   padding: var(--space-xl);
 }
 
@@ -413,9 +417,12 @@
   align-items: flex-start;
   gap: var(--space-xs);
   padding: var(--space-xl);
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--glass-border);
   border-radius: var(--radius-panel);
-  background: var(--color-paper-2);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 
 .state-panel--error {
