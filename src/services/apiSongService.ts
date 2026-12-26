@@ -435,18 +435,38 @@ export const apiSongService = {
   },
 
   async getStats(): Promise<ListenStatsSummary> {
-    return {
-      totals: {
-        uniqueListeners: 0,
-        totalPlays: 0,
-        fullListens: 0,
-        avgPercentHeard: 0,
-      },
-      bySongId: {},
+    const response = await fetch('/api/admin/stats', {
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    })
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, 'Could not load listen stats.'))
     }
+    return (await response.json()) as ListenStatsSummary
   },
 
-  async recordListenSession(_record: ListenSessionRecord): Promise<void> {
-    void _record
+  async recordListenSession(record: ListenSessionRecord): Promise<void> {
+    if (!record.countedPlay) {
+      return
+    }
+    try {
+      await fetch('/api/stats/listen', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({
+          songId: record.songId,
+          listenerId: record.listenerId,
+          playedSeconds: record.playedSeconds ?? 0,
+          uniqueSeconds: record.uniqueSeconds ?? 0,
+        }),
+      })
+    } catch {
+      // Stats failures must never disrupt playback.
+    }
   },
 }

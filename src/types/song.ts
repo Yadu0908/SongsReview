@@ -98,4 +98,6 @@ export interface ListenSessionRecord {
   countedPlay: boolean
   countedFullListen: boolean
   percentHeard: number
+  playedSeconds?: number
+  uniqueSeconds?: number
 }

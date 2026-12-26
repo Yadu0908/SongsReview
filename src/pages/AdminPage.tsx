@@ -794,7 +794,9 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
         <section className="admin-section" aria-labelledby="stats-heading">
         <div className="admin-section__head">
           <h2 id="stats-heading">Listen stats</h2>
-          <span className="admin-section__note">Demo data from this browser</span>
+          <span className="admin-section__note">
+            {isMockMode ? 'Demo data from this browser' : 'Anonymous totals'}
+          </span>
         </div>
 
         <div className="admin-stats-grid" role="region" aria-label="Total listen stats">

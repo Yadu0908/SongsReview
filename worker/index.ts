@@ -22,6 +22,8 @@ const MAX_TOTAL_STORAGE_BYTES = 9_000_000_000
 const PENDING_UPLOAD_TTL_MS = 60 * 60 * 1000
 const MAX_TITLE_LENGTH = 120
 const MAX_DESCRIPTION_LENGTH = 2000
+const STATS_HOUR_WINDOW_MS = 60 * 60 * 1000
+const STATS_MAX_EVENTS_PER_HOUR = 30
 
 interface SongRow {
   id: string
@@ -1195,6 +1197,255 @@ async function handleReplaceSongCover(
   }
 }
 
+interface SongStatsRow {
+  song_id: string
+  total_plays: number
+  full_listens: number
+  percent_sum: number
+  session_count: number
+}
+
+interface SongListenerCountRow {
+  song_id: string
+  unique_listeners: number
+}
+
+async function hashAnonymousListener(listenerId: string, secret?: string): Promise<string> {
+  const input = secret && secret.length > 0 ? `${secret}:${listenerId}` : listenerId
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input)),
+  )
+  let hex = ''
+  for (let i = 0; i < digest.byteLength; i += 1) {
+    hex += digest[i].toString(16).padStart(2, '0')
+  }
+  return hex
+}
+
+function isValidListenerId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length >= 16 &&
+    value.length <= 64 &&
+    /^[A-Za-z0-9-]+$/.test(value)
+  )
+}
+
+async function handleRecordListen(request: Request, env: WorkerEnv): Promise<Response> {
+  if (!isValidAdminOrigin(request, false)) {
+    return jsonResponse({ error: 'Forbidden' }, 403)
+  }
+
+  // Never count listens while the admin is logged in.
+  if (await isAuthenticatedAdmin(request, env)) {
+    return jsonResponse({ counted: false, reason: 'admin' }, 200)
+  }
+
+  const body = await readJsonBody(request, 2048)
+  if (!body) {
+    return jsonResponse({ error: 'Invalid stats payload.' }, 400)
+  }
+
+  const songId = typeof body.songId === 'string' ? body.songId.trim() : ''
+  const listenerId = body.listenerId
+  const playedSeconds =
+    typeof body.playedSeconds === 'number' && Number.isFinite(body.playedSeconds)
+      ? body.playedSeconds
+      : -1
+  const uniqueSeconds =
+    typeof body.uniqueSeconds === 'number' && Number.isFinite(body.uniqueSeconds)
+      ? Math.floor(body.uniqueSeconds)
+      : -1
+
+  if (songId.length === 0 || songId.length > 128) {
+    return jsonResponse({ error: 'Invalid song ID.' }, 400)
+  }
+  if (!isValidListenerId(listenerId)) {
+    return jsonResponse({ error: 'Invalid listener ID.' }, 400)
+  }
+  if (playedSeconds < 0 || playedSeconds > 86_400 || uniqueSeconds < 0 || uniqueSeconds > 86_400) {
+    return jsonResponse({ error: 'Invalid listen duration.' }, 400)
+  }
+
+  let song: SongRow | null
+  try {
+    song = await querySongById(env, songId, false)
+  } catch {
+    return jsonResponse({ error: 'Could not verify song.' }, 500)
+  }
+  if (!song) {
+    return jsonResponse({ error: 'Not found' }, 404)
+  }
+
+  const duration = song.duration > 0 ? song.duration : 0
+  if (duration > 0 && playedSeconds > Math.max(duration * 1.5, duration + 60)) {
+    return jsonResponse({ error: 'Invalid play duration.' }, 400)
+  }
+
+  // Server-side thresholds: 30s or half the song (whichever is shorter); full listen >= 90% unique heard.
+  let countedPlay: boolean
+  let countedFullListen: boolean
+  let percentHeard: number
+
+  if (duration > 0) {
+    const playThreshold = Math.min(30, duration * 0.5)
+    const totalBuckets = Math.max(1, Math.ceil(duration))
+    const clampedUnique = Math.min(uniqueSeconds, totalBuckets)
+    countedPlay = playedSeconds >= playThreshold
+    percentHeard = Math.min(100, Math.round((clampedUnique / totalBuckets) * 100))
+    countedFullListen = countedPlay && percentHeard >= 90
+  } else {
+    countedPlay = playedSeconds >= 30
+    percentHeard = 0
+    countedFullListen = false
+  }
+
+  if (!countedPlay) {
+    return jsonResponse({ counted: false }, 200)
+  }
+
+  const nowMs = Date.now()
+  const listenerHash = await hashAnonymousListener(listenerId, env.SESSION_SECRET)
+
+  try {
+    // Per-song cooldown prevents duplicate replay bursts without storing IP addresses.
+    const existingListener = await env.DB.prepare(
+      'SELECT last_played_ms FROM song_listeners WHERE song_id = ? AND listener_hash = ? LIMIT 1',
+    )
+      .bind(song.id, listenerHash)
+      .first<{ last_played_ms: number }>()
+
+    const cooldownMs =
+      duration > 0 ? Math.max(5_000, Math.min(30_000, Math.floor(duration * 500))) : 30_000
+    if (existingListener && nowMs - existingListener.last_played_ms < cooldownMs) {
+      return jsonResponse({ counted: false, reason: 'cooldown' }, 200)
+    }
+
+    // Per-anonymous-listener hourly cap limits automated spam without storing IPs.
+    const rateRow = await env.DB.prepare(
+      'SELECT window_start_ms, event_count FROM listen_rate_limits WHERE listener_hash = ? LIMIT 1',
+    )
+      .bind(listenerHash)
+      .first<{ window_start_ms: number; event_count: number }>()
+
+    const withinWindow = rateRow !== null && nowMs - rateRow.window_start_ms < STATS_HOUR_WINDOW_MS
+    const nextEventCount = withinWindow ? rateRow.event_count + 1 : 1
+    const nextWindowStart = withinWindow ? rateRow.window_start_ms : nowMs
+    if (nextEventCount > STATS_MAX_EVENTS_PER_HOUR) {
+      return jsonResponse({ error: 'Rate limit exceeded.' }, 429)
+    }
+
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO listen_rate_limits (listener_hash, window_start_ms, event_count)
+         VALUES (?, ?, ?)
+         ON CONFLICT(listener_hash) DO UPDATE SET
+           window_start_ms = excluded.window_start_ms,
+           event_count = excluded.event_count`,
+      ).bind(listenerHash, nextWindowStart, nextEventCount),
+      env.DB.prepare(
+        `INSERT INTO song_listeners (song_id, listener_hash, first_played_ms, last_played_ms)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(song_id, listener_hash) DO UPDATE SET
+           last_played_ms = excluded.last_played_ms`,
+      ).bind(song.id, listenerHash, nowMs, nowMs),
+      env.DB.prepare(
+        `INSERT INTO song_stats (song_id, total_plays, full_listens, percent_sum, session_count)
+         VALUES (?, 1, ?, ?, 1)
+         ON CONFLICT(song_id) DO UPDATE SET
+           total_plays = song_stats.total_plays + 1,
+           full_listens = song_stats.full_listens + excluded.full_listens,
+           percent_sum = song_stats.percent_sum + excluded.percent_sum,
+           session_count = song_stats.session_count + 1`,
+      ).bind(song.id, countedFullListen ? 1 : 0, percentHeard),
+    ])
+
+    return jsonResponse({ counted: true, fullListen: countedFullListen, percentHeard }, 200)
+  } catch (err: unknown) {
+    logServerError('stats_write_error', {
+      route: 'stats',
+      songId: song.id,
+      errorName: err instanceof Error ? err.name : 'Unknown',
+    })
+    return jsonResponse({ error: 'Could not record stats.' }, 500)
+  }
+}
+
+async function handleGetAdminStats(env: WorkerEnv): Promise<Response> {
+  try {
+    const [statsResult, listenerCountsResult, uniqueTotalRow] = await Promise.all([
+      env.DB.prepare(
+        'SELECT song_id, total_plays, full_listens, percent_sum, session_count FROM song_stats',
+      ).all<SongStatsRow>(),
+      env.DB.prepare(
+        'SELECT song_id, COUNT(*) AS unique_listeners FROM song_listeners GROUP BY song_id',
+      ).all<SongListenerCountRow>(),
+      env.DB.prepare(
+        'SELECT COUNT(DISTINCT listener_hash) AS total_unique FROM song_listeners',
+      ).first<{ total_unique: number }>(),
+    ])
+
+    const listenerBySong = new Map<string, number>()
+    for (const row of listenerCountsResult.results) {
+      listenerBySong.set(row.song_id, Number(row.unique_listeners))
+    }
+
+    const bySongId: Record<
+      string,
+      {
+        songId: string
+        uniqueListeners: number
+        totalPlays: number
+        fullListens: number
+        avgPercentHeard: number
+      }
+    > = {}
+
+    let totalPlays = 0
+    let fullListens = 0
+    let percentSum = 0
+    let sessionCount = 0
+
+    for (const row of statsResult.results) {
+      const plays = Number(row.total_plays)
+      const full = Number(row.full_listens)
+      const sum = Number(row.percent_sum)
+      const sessions = Number(row.session_count)
+      bySongId[row.song_id] = {
+        songId: row.song_id,
+        uniqueListeners: listenerBySong.get(row.song_id) ?? 0,
+        totalPlays: plays,
+        fullListens: full,
+        avgPercentHeard: sessions > 0 ? Math.round(sum / sessions) : 0,
+      }
+      totalPlays += plays
+      fullListens += full
+      percentSum += sum
+      sessionCount += sessions
+    }
+
+    return jsonResponse(
+      {
+        totals: {
+          uniqueListeners: Number(uniqueTotalRow?.total_unique ?? 0),
+          totalPlays,
+          fullListens,
+          avgPercentHeard: sessionCount > 0 ? Math.round(percentSum / sessionCount) : 0,
+        },
+        bySongId,
+      },
+      200,
+      'no-store',
+    )
+  } catch (err: unknown) {
+    logServerError('stats_read_error', {
+      route: 'admin_stats',
+      errorName: err instanceof Error ? err.name : 'Unknown',
+    })
+    return jsonResponse({ error: 'Could not load stats.' }, 500)
+  }
+}
+
 async function handleDeleteSong(env: WorkerEnv, rawId: string): Promise<Response> {
   const id = decodeId(rawId)
   if (!id) {
@@ -1262,6 +1513,10 @@ export default {
         return authError
       }
 
+      if (pathname === '/api/admin/stats' && method === 'GET') {
+        return handleGetAdminStats(env)
+      }
+
       if (pathname === '/api/admin/songs' && method === 'GET') {
         return handleListSongs(env, true)
       }
@@ -1309,6 +1564,10 @@ export default {
       }
 
       return jsonResponse({ error: 'Not found' }, 404)
+    }
+
+    if (pathname === '/api/stats/listen' && method === 'POST') {
+      return handleRecordListen(request, env)
     }
 
     // Public routes (strictly hide hidden songs unless authenticated admin previews audio/cover/download)

@@ -162,9 +162,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         countedPlay: true,
         countedFullListen: tracker.countedFull,
         percentHeard,
+        playedSeconds: tracker.playedSeconds,
+        uniqueSeconds: tracker.coveredBuckets.size,
       })
       .then(() => {
         void queryClient.invalidateQueries({ queryKey: songKeys.stats() })
+      })
+      .catch(() => {
+        // Stats failures must never disrupt playback.
       })
   }, [queryClient])
 

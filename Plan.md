@@ -50,7 +50,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 
 ### V3
 
-- [ ] Play count
+- [x] Listen stats (Phase 2 — anonymous D1 totals & per-song stats, admin-only)
 - [ ] Private links
 - [ ] Waveform player
 
@@ -94,7 +94,7 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
   - `GET /api/songs/:id/download` returns `403` when `allow_download = 0`, `404` when hidden, otherwise streams with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`.
 - [x] Added `src/services/apiSongService.ts` (for `list` and `get`) selected via `VITE_USE_API=true` in `src/services/songService.ts` (mock remains default until Step 3 uploads exist). Updated `src/utils/download.ts` to hit `/api/songs/:id/download` for API tracks. No UI changes.
 - [x] Added local-only `scripts/seed-local.mjs` (reads `.dev.vars` at runtime without printing values, uploads a generated 4s WAV + PNG cover under `seed/`, and inserts 3 test songs / 4 versions into local D1 only).
-- [ ] Still pending for later steps: D1 listen stats table/endpoints (admin-only, anonymous listener ID, server-side play/full-listen validation).
+- [x] Added D1 migration `migrations/0003_stats.sql` (`song_stats`, `song_listeners`, `listen_rate_limits` — zero IP addresses or personal data stored) and wired `POST /api/stats/listen` + admin-only `GET /api/admin/stats` (flushed once per listen with `keepalive: true`; errors never break playback).
 
 #### [x] Step 3: Admin login and upload
 
@@ -114,7 +114,14 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
   - Share links: song page copies `/song/:id`, expanded player copies `/song/:id?view=player` (opens directly in expanded player; closing lands cleanly on `/song/:id` without leaving the tab). Both load and try autoplay, showing a clear "Tap to play" button if blocked, and a friendly "Song unavailable" screen if hidden/deleted.
   - Admin login poster polish: show/hide password toggle, Motion shake on wrong password (respecting reduced motion), rotating funny `401` messages, and distinct `429` (with live `M:SS` countdown) and `5xx` error messages. No auth checks weakened.
 
-#### [ ] Step 4: WhatsApp preview and deploy
+#### [x] Step 4: Real listen stats
+
+- [x] Added `migrations/0003_stats.sql` (`song_stats`, `song_listeners`, `listen_rate_limits` — stores SHA-256 hash of anonymous browser ID, zero IP addresses or personal data; cascades on song delete).
+- [x] Added `POST /api/stats/listen`: validates `Origin`, skips counting while admin session cookie is active, rejects hidden/missing songs (`404`), ignores client booleans and computes play threshold (`min(30s, duration * 0.5)`), full listen (`>= 90%` unique heard), and average percent heard strictly on the server from D1 duration. Enforces per-`(song_id, listener_hash)` cooldown and hourly cap (`30`/hour per anonymous listener) without storing IPs.
+- [x] Added protected `GET /api/admin/stats` returning per-song and total plays, unique listeners, full listens, and average percent heard.
+- [x] Wired `src/services/apiSongService.ts` + `src/context/PlayerContext.tsx` (1 request per listen via `keepalive: true` on song end/switch/delete/`pagehide`; errors swallowed so playback never breaks) and updated the Admin stats badge (`Anonymous totals` in API mode, `Demo data from this browser` in mock mode).
+
+#### [ ] Step 5: WhatsApp preview and deploy
 
 ```
 Read Plan.md. Do Phase 2, Step 4 only:
