@@ -15,7 +15,8 @@ import { EMPTY_BUFFER_STATE, PlayerBufferContext, type PlayerBufferState } from 
 import { PlayerContext, type RepeatMode } from './playerContext.ts'
 import { PlayerTimeContext } from './playerTimeContext.ts'
 
-const VOLUME_STORAGE_KEY = 'srw-volume'
+const VOLUME_STORAGE_KEY = 'srw-volume-v2'
+const LEGACY_VOLUME_STORAGE_KEY = 'srw-volume'
 const REPEAT_CYCLE: readonly RepeatMode[] = ['off', 'all', 'one']
 
 interface ListenTracker {
@@ -44,17 +45,29 @@ function createTracker(song: Song): ListenTracker {
 
 function readStoredVolume(): number {
   try {
-    const raw = window.localStorage.getItem(VOLUME_STORAGE_KEY)
-    if (!raw) {
-      return 0.8
+    const rawV2 = window.localStorage.getItem(VOLUME_STORAGE_KEY)
+    if (rawV2 !== null) {
+      const parsed = Number.parseFloat(rawV2)
+      if (Number.isFinite(parsed)) {
+        return Math.min(1, Math.max(0, parsed))
+      }
+      return 1
     }
-    const parsed = Number.parseFloat(raw)
-    if (!Number.isFinite(parsed)) {
-      return 0.8
+
+    // Migrate legacy volume key: treat the old default (0.8) as unset -> 100%.
+    const rawLegacy = window.localStorage.getItem(LEGACY_VOLUME_STORAGE_KEY)
+    if (rawLegacy !== null) {
+      const parsed = Number.parseFloat(rawLegacy)
+      if (Number.isFinite(parsed) && Math.abs(parsed - 0.8) > 0.001) {
+        const clamped = Math.min(1, Math.max(0, parsed))
+        window.localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped))
+        return clamped
+      }
+      window.localStorage.setItem(VOLUME_STORAGE_KEY, '1')
     }
-    return Math.min(1, Math.max(0, parsed))
+    return 1
   } catch {
-    return 0.8
+    return 1
   }
 }
 
@@ -691,6 +704,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     const now = audio.currentTime
     setCurrentTime(now)
+    if (!audio.paused && audio.readyState >= 2) {
+      clearSuppressWaiting()
+      setIsBuffering(false)
+    }
 
     const tracker = trackerRef.current
     if (!tracker || audio.paused) {

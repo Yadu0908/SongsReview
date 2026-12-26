@@ -38,7 +38,28 @@ const verifiedAtByKey = new Map()
 let metaQueue = Promise.resolve()
 /** @type {Promise<IDBDatabase | null> | null} */
 let idbPromise = null
+/** @type {Promise<void>} */
+let idbWriteQueue = Promise.resolve()
 let idbDisabled = false
+let idbWarned = false
+
+function warnIdbOnce(label, err) {
+  if (idbWarned) {
+    return
+  }
+  idbWarned = true
+  try {
+    console.warn(`[srw-sw] ${label}:`, err)
+  } catch {
+    // Ignore console errors.
+  }
+}
+
+function runIdbWrite(fn) {
+  const next = idbWriteQueue.then(fn, fn)
+  idbWriteQueue = next.catch(() => {})
+  return next
+}
 
 function parseAudioTarget(rawUrl) {
   let url
@@ -263,14 +284,17 @@ function openChunkDb() {
       }
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => {
+        warnIdbOnce('IndexedDB open error', req.error)
         idbDisabled = true
         idbPromise = null
         resolve(null)
       }
       req.onblocked = () => {
+        warnIdbOnce('IndexedDB open blocked', 'blocked by another tab')
         resolve(null)
       }
-    } catch {
+    } catch (err) {
+      warnIdbOnce('IndexedDB open exception', err)
       idbDisabled = true
       idbPromise = null
       resolve(null)
@@ -318,45 +342,49 @@ async function idbGetAllMeta() {
 }
 
 async function idbPutChunk(cacheKey, chunkIdx, bytes, metaRecord) {
-  const db = await openChunkDb()
-  if (!db) {
-    return false
-  }
-  try {
-    const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
-    const copy = bytes.buffer.byteLength === bytes.byteLength && bytes.byteOffset === 0
-      ? bytes.buffer
-      : bytes.slice().buffer
-    tx.objectStore(IDB_CHUNKS_STORE).put(copy, [cacheKey, chunkIdx])
-    tx.objectStore(IDB_META_STORE).put(metaRecord)
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'))
-      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write aborted'))
-    })
-    return true
-  } catch {
-    return false
-  }
+  return runIdbWrite(async () => {
+    const db = await openChunkDb()
+    if (!db) {
+      return false
+    }
+    try {
+      const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
+      const copy = bytes.slice().buffer
+      tx.objectStore(IDB_CHUNKS_STORE).put(copy, [cacheKey, chunkIdx])
+      tx.objectStore(IDB_META_STORE).put(metaRecord)
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'))
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write aborted'))
+      })
+      return true
+    } catch (err) {
+      warnIdbOnce('IndexedDB chunk write failed', err)
+      return false
+    }
+  })
 }
 
 async function idbPutMeta(metaRecord) {
-  const db = await openChunkDb()
-  if (!db) {
-    return false
-  }
-  try {
-    const tx = db.transaction(IDB_META_STORE, 'readwrite')
-    tx.objectStore(IDB_META_STORE).put(metaRecord)
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB meta write failed'))
-      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB meta write aborted'))
-    })
-    return true
-  } catch {
-    return false
-  }
+  return runIdbWrite(async () => {
+    const db = await openChunkDb()
+    if (!db) {
+      return false
+    }
+    try {
+      const tx = db.transaction(IDB_META_STORE, 'readwrite')
+      tx.objectStore(IDB_META_STORE).put(metaRecord)
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB meta write failed'))
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB meta write aborted'))
+      })
+      return true
+    } catch (err) {
+      warnIdbOnce('IndexedDB meta write failed', err)
+      return false
+    }
+  })
 }
 
 async function idbGetChunk(cacheKey, chunkIdx) {
@@ -383,48 +411,52 @@ async function idbGetChunk(cacheKey, chunkIdx) {
 }
 
 async function idbDeleteChunksForKey(cacheKey, chunkIndices) {
-  const db = await openChunkDb()
-  if (!db) {
-    return
-  }
-  try {
-    const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
-    const chunkStore = tx.objectStore(IDB_CHUNKS_STORE)
-    if (Array.isArray(chunkIndices)) {
-      for (const idx of chunkIndices) {
-        chunkStore.delete([cacheKey, idx])
-      }
-    } else if (typeof IDBKeyRange !== 'undefined') {
-      chunkStore.delete(IDBKeyRange.bound([cacheKey, -1], [cacheKey, Number.MAX_SAFE_INTEGER]))
+  return runIdbWrite(async () => {
+    const db = await openChunkDb()
+    if (!db) {
+      return
     }
-    tx.objectStore(IDB_META_STORE).delete(cacheKey)
-    await new Promise((resolve) => {
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-      tx.onabort = () => resolve()
-    })
-  } catch {
-    // Ignore IDB deletion errors.
-  }
+    try {
+      const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
+      const chunkStore = tx.objectStore(IDB_CHUNKS_STORE)
+      if (Array.isArray(chunkIndices)) {
+        for (const idx of chunkIndices) {
+          chunkStore.delete([cacheKey, idx])
+        }
+      } else if (typeof IDBKeyRange !== 'undefined') {
+        chunkStore.delete(IDBKeyRange.bound([cacheKey, -1], [cacheKey, Number.MAX_SAFE_INTEGER]))
+      }
+      tx.objectStore(IDB_META_STORE).delete(cacheKey)
+      await new Promise((resolve) => {
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => resolve()
+        tx.onabort = () => resolve()
+      })
+    } catch {
+      // Ignore IDB deletion errors.
+    }
+  })
 }
 
 async function idbClearAll() {
-  const db = await openChunkDb()
-  if (!db) {
-    return
-  }
-  try {
-    const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
-    tx.objectStore(IDB_CHUNKS_STORE).clear()
-    tx.objectStore(IDB_META_STORE).clear()
-    await new Promise((resolve) => {
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-      tx.onabort = () => resolve()
-    })
-  } catch {
-    // Ignore IDB clear errors.
-  }
+  return runIdbWrite(async () => {
+    const db = await openChunkDb()
+    if (!db) {
+      return
+    }
+    try {
+      const tx = db.transaction([IDB_CHUNKS_STORE, IDB_META_STORE], 'readwrite')
+      tx.objectStore(IDB_CHUNKS_STORE).clear()
+      tx.objectStore(IDB_META_STORE).clear()
+      await new Promise((resolve) => {
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => resolve()
+        tx.onabort = () => resolve()
+      })
+    } catch {
+      // Ignore IDB clear errors.
+    }
+  })
 }
 
 // --- Serialized Cache Storage + combined 200 MB LRU cap ---
@@ -740,6 +772,9 @@ async function syncCachedVersions(songs) {
       if (!partial || typeof partial.cacheKey !== 'string') {
         continue
       }
+      if (inFlightDownloads.has(partial.cacheKey)) {
+        continue
+      }
       const expectedKey = activeUrlBySongId.get(partial.songId)
       if (!expectedKey || expectedKey !== partial.cacheKey) {
         await idbDeleteChunksForKey(partial.cacheKey, partial.presentChunks)
@@ -811,6 +846,10 @@ function createDownloadEntry({
     pendingPersist: [],
     waiters: new Set(),
     revision: 0,
+    activeSubscribers: 0,
+    cleanupPending: false,
+    idbVerified: false,
+    idbVerifying: false,
     finalizing: false,
   }
 }
@@ -837,7 +876,7 @@ function waitForEntryUpdate(entry) {
 }
 
 function trimHotChunks(entry) {
-  if (idbDisabled || entry.hotChunks.size <= MAX_HOT_CHUNKS) {
+  if (idbDisabled || !entry.idbVerified || entry.hotChunks.size <= MAX_HOT_CHUNKS) {
     return
   }
   for (const idx of entry.hotChunks.keys()) {
@@ -855,12 +894,26 @@ function enqueuePersistChunk(entry, chunkIdx, bytes) {
     return
   }
   const snapshot = makeMetaSnapshot(entry)
+  const expectedLen = bytes.byteLength
   const writePromise = idbPutChunk(entry.cacheKey, chunkIdx, bytes, snapshot)
-    .then((ok) => {
-      if (ok) {
-        entry.persistedChunks.add(chunkIdx)
-        trimHotChunks(entry)
+    .then(async (ok) => {
+      if (!ok) {
+        return
       }
+      if (!entry.idbVerified && !entry.idbVerifying) {
+        entry.idbVerifying = true
+        const check = await idbGetChunk(entry.cacheKey, chunkIdx)
+        entry.idbVerifying = false
+        if (check && check.byteLength === expectedLen) {
+          entry.idbVerified = true
+        } else {
+          warnIdbOnce('IndexedDB chunk read-back mismatch; keeping chunks in memory', chunkIdx)
+          idbDisabled = true
+          return
+        }
+      }
+      entry.persistedChunks.add(chunkIdx)
+      trimHotChunks(entry)
     })
     .catch(() => {})
   entry.pendingPersist.push(writePromise)
@@ -910,6 +963,15 @@ function appendStreamBytes(entry, incoming) {
   postProgress(entry, false, false)
 }
 
+async function finalizePromotedCleanup(entry) {
+  if (!entry.cleanupPending || entry.activeSubscribers > 0) {
+    return
+  }
+  entry.cleanupPending = false
+  await idbDeleteChunksForKey(entry.cacheKey, [...entry.presentChunks])
+  entry.hotChunks.clear()
+}
+
 async function readChunkBytes(entry, chunkIdx) {
   if (entry.hotChunks.has(chunkIdx)) {
     return entry.hotChunks.get(chunkIdx)
@@ -922,6 +984,24 @@ async function readChunkBytes(entry, chunkIdx) {
     return fromIdb
   }
   return null
+}
+
+async function readBytesFromCompleteCache(cacheKey, startByte, endByte) {
+  try {
+    const audioCache = await caches.open(AUDIO_CACHE_NAME)
+    const complete = await audioCache.match(cacheKey)
+    if (!complete) {
+      return null
+    }
+    const blob = await complete.blob()
+    if (startByte >= blob.size) {
+      return null
+    }
+    const slice = blob.slice(startByte, Math.min(blob.size, endByte + 1))
+    return new Uint8Array(await slice.arrayBuffer())
+  } catch {
+    return null
+  }
 }
 
 async function promoteCompleteToCache(entry) {
@@ -1013,11 +1093,11 @@ async function promoteCompleteToCache(entry) {
     })
 
     if (stored) {
-      // Remove temp IDB chunks now that the verified complete file lives in Cache Storage.
-      await idbDeleteChunksForKey(entry.cacheKey, [...entry.presentChunks])
-      entry.hotChunks.clear()
       entry.contiguousBytes = entry.totalLength
       postProgress(entry, true, true)
+      entry.cleanupPending = true
+      // Defer deleting temp chunks until all active stream readers close so seeks never truncate.
+      await finalizePromotedCleanup(entry)
     }
     return stored
   } finally {
@@ -1075,13 +1155,57 @@ function createChunkedResponse(entry, rangeHeader) {
   }
 
   let cancelled = false
+  let closedOrReleased = false
+  /** @type {ReadableStreamDefaultReader<Uint8Array> | null} */
+  let fallbackReader = null
+  entry.activeSubscribers += 1
+
+  const releaseSubscriber = () => {
+    if (closedOrReleased) {
+      return
+    }
+    closedOrReleased = true
+    entry.activeSubscribers = Math.max(0, entry.activeSubscribers - 1)
+    if (entry.activeSubscribers === 0 && entry.cleanupPending) {
+      void finalizePromotedCleanup(entry)
+    }
+  }
+
   const stream = new ReadableStream({
     async pull(controller) {
       while (!cancelled) {
         if (cursor > endByte) {
+          releaseSubscriber()
           controller.close()
           return
         }
+
+        // If a previous chunk was unexpectedly missing from local storage, stream the tail
+        // directly from the server so playback never deadlocks on a spinner.
+        if (fallbackReader) {
+          try {
+            const { value, done } = await fallbackReader.read()
+            if (cancelled) {
+              return
+            }
+            if (done) {
+              releaseSubscriber()
+              controller.close()
+              return
+            }
+            if (value && value.byteLength > 0) {
+              cursor += value.byteLength
+              controller.enqueue(value)
+              return
+            }
+            continue
+          } catch (err) {
+            releaseSubscriber()
+            controller.error(err)
+            return
+          }
+        }
+
         const revBefore = entry.revision
         const chunkIdx = Math.floor(cursor / CHUNK_SIZE)
         const chunkStart = chunkIdx * CHUNK_SIZE
@@ -1102,10 +1226,42 @@ function createChunkedResponse(entry, rangeHeader) {
           }
         }
         if (entry.revision !== revBefore) {
-          // A new chunk arrived or state changed while awaiting IndexedDB — re-check immediately.
           continue
         }
+
+        // Chunk expected to exist locally is missing (e.g. promoted or IDB evicted):
+        // check complete Cache Storage first, then fall back to a direct Range request.
+        // Only fall back behind contiguousBytes when the entry itself has not errored
+        // (errors like 'Audio version changed' or 'Song unavailable' must propagate cleanly).
+        if (cursor < entry.contiguousBytes && !entry.error) {
+          const fromComplete = await readBytesFromCompleteCache(entry.cacheKey, cursor, endByte)
+          if (cancelled) {
+            return
+          }
+          if (fromComplete && fromComplete.byteLength > 0) {
+            cursor += fromComplete.byteLength
+            controller.enqueue(fromComplete)
+            return
+          }
+          try {
+            const directResp = await fetch(entry.cacheKey, {
+              method: 'GET',
+              headers: { range: `bytes=${cursor}-${endByte}` },
+              credentials: 'same-origin',
+            })
+            if (directResp.ok && directResp.body) {
+              fallbackReader = directResp.body.getReader()
+              continue
+            }
+          } catch (err) {
+            releaseSubscriber()
+            controller.error(err)
+            return
+          }
+        }
+
         if (entry.done) {
+          releaseSubscriber()
           if (entry.error) {
             controller.error(entry.error)
           } else {
@@ -1114,6 +1270,7 @@ function createChunkedResponse(entry, rangeHeader) {
           return
         }
         if (!entry.downloading) {
+          releaseSubscriber()
           controller.close()
           return
         }
@@ -1122,6 +1279,9 @@ function createChunkedResponse(entry, rangeHeader) {
     },
     cancel() {
       cancelled = true
+      fallbackReader?.cancel().catch(() => {})
+      fallbackReader = null
+      releaseSubscriber()
       wakeWaiters(entry)
     },
   })
