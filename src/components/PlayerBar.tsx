@@ -25,6 +25,7 @@ import { formatDuration } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
 import { ExpandedPlayer } from './ExpandedPlayer.tsx'
+import { MiniSeekBar } from './MiniSeekBar.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
 export function PlayerBar() {
@@ -39,6 +40,7 @@ export function PlayerBar() {
     togglePlayPause,
     playPrevious,
     playNext,
+    seekTo,
     setVolume,
     toggleMute,
   } = usePlayer()
@@ -116,7 +118,6 @@ export function PlayerBar() {
   }, [volumeOpen, isDraggingVolume])
 
   const safeDuration = duration > 0 ? duration : 0
-  const progressRatio = safeDuration > 0 ? Math.min(1, currentTime / safeDuration) : 0
   const effectiveVolume = isMuted ? 0 : volume
   const volumePercent = Math.round(effectiveVolume * 100)
   const volumeStyle = { '--range-fill': `${volumePercent}%` } as CSSProperties
@@ -189,13 +190,13 @@ export function PlayerBar() {
       >
         <div className="player-bar__glow" aria-hidden="true" />
 
-        {/* Thin edge-hugging progress line */}
-        <div className="player-bar__progress-track" aria-hidden="true">
-          <div
-            className="player-bar__progress-fill"
-            style={{ transform: `scaleX(${progressRatio})` }}
-          />
-        </div>
+        {/* Draggable edge-hugging seek line */}
+        <MiniSeekBar
+          currentTime={currentTime}
+          duration={safeDuration}
+          disabled={!currentSong}
+          onSeek={seekTo}
+        />
 
         <div className="player-bar__track">
           {currentSong ? (
