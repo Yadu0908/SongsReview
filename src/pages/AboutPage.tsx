@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { useReducedMotion, useScroll, useTransform } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SOCIAL_LINKS } from '../config/links.ts'
@@ -57,10 +57,20 @@ function YouTubeIcon() {
 export function AboutPage() {
   const heroRef = useRef<HTMLElement | null>(null)
   const [cutoutState, setCutoutState] = useState<'loading' | 'ready' | 'missing'>('loading')
+  const [isMobileHero, setIsMobileHero] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 56rem)').matches : false,
+  )
   const isVisible = useDocumentVisible()
   const prefersReduced = useReducedMotion()
   const { data: songs } = useSongs(false)
   const { currentSong, isPlaying, playSong } = usePlayer()
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 56rem)')
+    const onChange = () => setIsMobileHero(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -69,7 +79,7 @@ export function AboutPage() {
   const photoParallaxY = useTransform(
     scrollYProgress,
     [0, 1],
-    prefersReduced ? ['0%', '0%'] : ['0%', '14%'],
+    prefersReduced || isMobileHero ? ['0%', '0%'] : ['0%', '14%'],
   )
 
   const orderedSongs = useMemo(() => {
@@ -89,11 +99,14 @@ export function AboutPage() {
 
   return (
     <div className="poster-page">
-      {/* Full-viewport hero */}
-      <section ref={heroRef} className="poster-hero" aria-labelledby="about-heading">
+      {/* Full-viewport always-dark hero */}
+      <section
+        id="about-hero"
+        ref={heroRef}
+        className="poster-hero"
+        aria-labelledby="about-heading"
+      >
         <div className="poster-hero__media">
-          <span className="poster-tape poster-tape--top" aria-hidden="true" />
-          <span className="poster-tape poster-tape--bottom" aria-hidden="true" />
           <div className="poster-hero__photo-frame">
             <m.img
               src="/artist.jpg"
@@ -105,6 +118,8 @@ export function AboutPage() {
             />
           </div>
         </div>
+
+        <div className="poster-hero__scrim" aria-hidden="true" />
 
         <div className="poster-hero__content">
           <m.p
