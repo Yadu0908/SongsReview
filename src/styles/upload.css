@@ -146,9 +146,10 @@
 }
 
 .upload-item__link {
-  color: var(--color-accent);
-  font-weight: 500;
-  text-decoration: none;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .upload-item__link:hover {
