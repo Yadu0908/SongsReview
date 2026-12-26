@@ -163,3 +163,7 @@
     bottom: calc(var(--player-clearance) + var(--space-xs));
   }
 }
+
+.app-shell.is-poster .upload-popup {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}

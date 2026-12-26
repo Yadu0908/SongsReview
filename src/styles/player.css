@@ -495,6 +495,154 @@
   box-shadow: var(--shadow-part);
 }
 
+/* Discord-style compact corner player (/about only) */
+.corner-player {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: var(--z-player);
+  width: min(296px, calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  height: 64px;
+  border-radius: 18px;
+  background: var(--poster-surface);
+  color: var(--poster-ink);
+  box-shadow: 0 18px 40px -14px oklch(0% 0 0 / 0.55);
+  cursor: pointer;
+}
+
+[data-theme="light"] .corner-player {
+  box-shadow:
+    0 0 0 1px var(--poster-ink),
+    0 14px 34px -14px oklch(10% 0.02 80 / 0.36);
+}
+
+.corner-player__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.corner-player__ring-track {
+  stroke: var(--poster-rule);
+}
+
+.corner-player__ring-fill {
+  stroke: var(--poster-accent);
+  transition: stroke-dashoffset 220ms linear;
+}
+
+.corner-player__inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-xs) 0 var(--space-sm);
+}
+
+.corner-player__cover-slot {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.corner-player__cover {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  display: block;
+  background: var(--poster-bg);
+}
+
+.corner-player__cover--ghost {
+  opacity: 0;
+}
+
+.corner-player__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.corner-player__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.corner-player__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--poster-muted);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.corner-player .eq__bar {
+  background: var(--poster-accent-text);
+}
+
+.corner-player__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.corner-player__play {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--poster-accent);
+  color: var(--poster-accent-ink);
+}
+
+.corner-player__expand {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--poster-muted);
+}
+
+.corner-player__expand:hover {
+  color: var(--poster-ink);
+}
+
+@media (max-width: 30rem) {
+  .corner-player {
+    width: min(268px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner-player__ring-fill {
+    transition: none;
+  }
+}
+
 /* Ensure old horizontal override is gone */
 
 /* Unified desktop + mobile expanded player sitting transparently over the shared live gradient */
