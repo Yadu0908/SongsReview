@@ -20,6 +20,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import {
   useEffect,
@@ -41,7 +42,12 @@ import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { songKeys, useDeleteSong, useSongs, useSongStats, useUpdateSong } from '../hooks/useSongs.ts'
 import { useUploads } from '../hooks/useUploads.ts'
-import { getAdminSession, loginAdmin, logoutAdmin } from '../services/apiSongService.ts'
+import {
+  AdminLoginError,
+  getAdminSession,
+  loginAdmin,
+  logoutAdmin,
+} from '../services/apiSongService.ts'
 import { isMockMode } from '../services/songService.ts'
 import '../styles/admin.css'
 import type { Song } from '../types/song.ts'
@@ -95,6 +101,21 @@ function useObjectPreview(file: File | null): string | null {
   return file && preview?.file === file ? preview.url : null
 }
 
+const WRONG_PASSWORD_MESSAGES = [
+  "Bro you ain't the admin. Just get out of here and do your business. 😂",
+  "Nice try, wrong password. This studio door stays shut. 🔒",
+  "Nope. Even my drum machine knows that ain't it. 🥁",
+  'Still wrong. Maybe just go listen to the tracks instead? 🎧',
+] as const
+
+function formatWaitTime(seconds: number): string {
+  if (seconds >= 60) {
+    const mins = Math.ceil(seconds / 60)
+    return mins === 1 ? 'about 1 minute' : `about ${mins} minutes`
+  }
+  return seconds > 0 ? `${seconds} seconds` : 'a few minutes'
+}
+
 function AdminLoginScreen({
   configured,
   onSignedIn,
@@ -103,24 +124,58 @@ function AdminLoginScreen({
   onSignedIn: () => void
 }) {
   const passwordId = useId()
+  const prefersReduced = useReducedMotion()
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
+  const [errorKind, setErrorKind] = useState<'wrong' | 'rate' | 'server' | null>(null)
+  const [wrongCount, setWrongCount] = useState(0)
+  const [shakeCount, setShakeCount] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (password.trim().length === 0) {
-      setLoginError('Enter your admin password.')
+      setErrorKind('wrong')
+      setLoginError('Enter your admin password first.')
+      setShakeCount((prev) => prev + 1)
       return
     }
     setLoginError(null)
+    setErrorKind(null)
     setIsSubmitting(true)
     try {
       await loginAdmin(password)
       setPassword('')
       onSignedIn()
     } catch (err: unknown) {
-      setLoginError(err instanceof Error ? err.message : 'Could not sign in.')
+      if (err instanceof AdminLoginError) {
+        if (err.status === 401) {
+          const message = WRONG_PASSWORD_MESSAGES[wrongCount % WRONG_PASSWORD_MESSAGES.length]
+          setWrongCount((prev) => prev + 1)
+          setErrorKind('wrong')
+          setLoginError(message)
+          setShakeCount((prev) => prev + 1)
+          return
+        }
+        if (err.status === 429) {
+          setErrorKind('rate')
+          setLoginError(
+            `Too many wrong attempts. Door is locked for ${formatWaitTime(err.retryAfterSeconds)}.`,
+          )
+          setShakeCount((prev) => prev + 1)
+          return
+        }
+        setErrorKind('server')
+        setLoginError(
+          err.status >= 500
+            ? 'Server hit a snag checking your login. Try again in a moment.'
+            : err.message,
+        )
+        return
+      }
+      setErrorKind('server')
+      setLoginError(err instanceof Error ? err.message : 'Server error while signing in.')
     } finally {
       setIsSubmitting(false)
     }
@@ -130,7 +185,10 @@ function AdminLoginScreen({
     <section className="admin-page" aria-labelledby="admin-login-heading">
       <div className="page-header">
         <div>
-          <h1 id="admin-login-heading">Admin</h1>
+          <span className="admin-login-marker">Restricted booth</span>
+          <h1 id="admin-login-heading" className="admin-login-heading">
+            Admin
+          </h1>
           <p className="page-header__subtitle">Sign in to upload and manage your songs.</p>
         </div>
       </div>
@@ -145,42 +203,82 @@ function AdminLoginScreen({
         </div>
       ) : null}
 
-      <form className="admin-login-card" onSubmit={(e) => void handleLogin(e)} noValidate>
+      <m.form
+        key={`login-form-${shakeCount}`}
+        className="admin-login-card"
+        onSubmit={(e) => void handleLogin(e)}
+        noValidate
+        initial={false}
+        animate={
+          shakeCount > 0 && !prefersReduced
+            ? { x: [0, -10, 10, -7, 7, -3, 3, 0] }
+            : { x: 0 }
+        }
+        transition={{ duration: 0.42, ease: 'easeInOut' }}
+      >
         <div className="field">
           <label htmlFor={passwordId} className="field__label">
             Password
           </label>
-          <input
-            id={passwordId}
-            type="password"
-            className="input"
-            autoComplete="current-password"
-            value={password}
-            disabled={isSubmitting || !configured}
-            onChange={(event) => {
-              setPassword(event.target.value)
-              if (loginError) {
-                setLoginError(null)
-              }
-            }}
-            aria-invalid={loginError ? 'true' : undefined}
-          />
+          <div className="admin-password-wrap">
+            <input
+              id={passwordId}
+              type={showPassword ? 'text' : 'password'}
+              className="input admin-password-input"
+              autoComplete="current-password"
+              value={password}
+              disabled={isSubmitting || !configured}
+              onChange={(event) => {
+                setPassword(event.target.value)
+                if (loginError) {
+                  setLoginError(null)
+                  setErrorKind(null)
+                }
+              }}
+              aria-invalid={loginError ? 'true' : undefined}
+            />
+            <button
+              type="button"
+              className="icon-btn admin-password-toggle"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              disabled={!configured}
+            >
+              {showPassword ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {loginError ? (
-            <p className="field__error" role="alert">
+            <p
+              className={
+                errorKind === 'rate'
+                  ? 'field__error admin-login-msg is-rate'
+                  : errorKind === 'server'
+                    ? 'field__error admin-login-msg is-server'
+                    : 'field__error admin-login-msg'
+              }
+              role="alert"
+            >
               {loginError}
             </p>
           ) : null}
         </div>
 
-        <button
+        <m.button
           type="submit"
-          className="btn btn--primary"
+          className="btn btn--primary admin-login-submit"
           disabled={isSubmitting || !configured}
+          whileTap={{ scale: 0.96 }}
+          transition={SPRING_SNAPPY}
         >
           <Lock size={15} aria-hidden="true" />
-          <span>{isSubmitting ? 'Signing in…' : 'Sign in'}</span>
-        </button>
-      </form>
+          <span>{isSubmitting ? 'Checking…' : 'Unlock booth'}</span>
+        </m.button>
+      </m.form>
     </section>
   )
 }

@@ -109,6 +109,10 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Switched `src/services/songService.ts` default to `apiSongService` (mock kept behind `VITE_USE_MOCK=true`), wired `XMLHttpRequest` real upload progress/cancel/retry into the existing upload popup, synced client limits in `src/utils/format.ts`, and added the `/admin` login gate + Logout button in `src/pages/AdminPage.tsx`.
 - [x] Added `scripts/cleanup-seed.mjs` to remove `seed/` B2 files and `seed-demo-*` local D1 rows without printing `.dev.vars`.
 - Workers Free plan notes: `100 MB` zone body limit leaves `~5 MB` headroom for `95 MB` raw uploads (no `formData`/multipart buffering), streaming keeps memory low under `128 MB`, and `Secure` cookies require `https://` in production or `http://localhost` / `127.0.0.1` locally (plain HTTP LAN IPs drop `Secure` cookies).
+- Post-Step-3 UX & reliability fixes:
+  - Fixed `PlayerContext` comparing relative `song.audioUrl` against absolute `audio.src` (which forced reloads/aborts on play/resume). Added automatic 1x retry + `Retry` buttons (player bar, expanded player, song page), separated `NotAllowedError` (`Tap to play`) and `AbortError` from real errors, set `decoding="sync"` on expanded cover art, and added sanitized server error logging (`status` + S3 `<Code>` only, zero secrets) in `worker/index.ts`.
+  - Share links: song page copies `/song/:id`, expanded player copies `/song/:id?view=player` (opens directly in expanded player; closing lands cleanly on `/song/:id` without leaving the tab). Both load and try autoplay, showing a clear "Tap to play" button if blocked, and a friendly "Song unavailable" screen if hidden/deleted.
+  - Admin login poster polish: show/hide password toggle, Motion shake on wrong password (respecting reduced motion), rotating funny `401` messages, and distinct `429` (with wait time) and `5xx` error messages. No auth checks weakened.
 
 #### [ ] Step 4: WhatsApp preview and deploy
 

@@ -20,7 +20,7 @@ import {
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { formatDuration } from '../utils/format.ts'
@@ -37,16 +37,22 @@ import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
 export function PlayerBar() {
   const location = useLocation()
+  const navigate = useNavigate()
   const isAboutRoute = location.pathname === '/about'
 
   const {
     currentSong,
     isPlaying,
+    isExpanded,
+    autoplayBlocked,
     currentTime,
     duration,
     volume,
     isMuted,
     playbackError,
+    openExpanded,
+    closeExpanded,
+    retryPlayback,
     playSong,
     togglePlayPause,
     playPrevious,
@@ -74,7 +80,6 @@ export function PlayerBar() {
 
   const [volumeOpen, setVolumeOpen] = useState(false)
   const [isDraggingVolume, setIsDraggingVolume] = useState(false)
-  const [isExpanded, setIsExpanded] = useState(false)
 
   const volumeWrapRef = useRef<HTMLDivElement | null>(null)
   const volumeBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -88,18 +93,23 @@ export function PlayerBar() {
     }
   }, [])
 
+  const isPlayerQueryOpen = new URLSearchParams(location.search).get('view') === 'player'
+
   const handleCloseExpanded = useCallback(() => {
-    setIsExpanded(false)
+    closeExpanded()
+    if (new URLSearchParams(location.search).get('view') === 'player') {
+      navigate(location.pathname, { replace: true })
+    }
     expandBtnRef.current?.focus()
-  }, [])
+  }, [closeExpanded, location.pathname, location.search, navigate])
 
   useEffect(() => {
     if (!currentSong && isExpanded) {
-      const timer = window.setTimeout(() => setIsExpanded(false), 0)
+      const timer = window.setTimeout(() => closeExpanded(), 0)
       return () => window.clearTimeout(timer)
     }
     return undefined
-  }, [currentSong, isExpanded])
+  }, [closeExpanded, currentSong, isExpanded])
 
   useEffect(() => {
     return () => clearHoverCloseTimer()
@@ -164,7 +174,7 @@ export function PlayerBar() {
     if (target?.closest('button, a, input, [data-player-control]')) {
       return
     }
-    setIsExpanded(true)
+    openExpanded()
   }
 
   const handleCornerPlay = () => {
@@ -185,7 +195,7 @@ export function PlayerBar() {
     if (!currentSong) {
       playSong(cornerSong, orderedSongs)
     }
-    setIsExpanded(true)
+    openExpanded()
   }
 
   const handleCornerClick = (event: MouseEvent<HTMLElement>) => {
@@ -363,7 +373,22 @@ export function PlayerBar() {
                     role={playbackError ? 'alert' : undefined}
                   >
                     {playbackError ? (
-                      playbackError
+                      <>
+                        <span>{playbackError}</span>
+                        <button
+                          type="button"
+                          className="player-retry-btn"
+                          data-player-control
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            retryPlayback()
+                          }}
+                        >
+                          Retry
+                        </button>
+                      </>
+                    ) : autoplayBlocked ? (
+                      <span>Tap play to start</span>
                     ) : (
                       <>
                         <Equaliser playing={isPlaying} />
@@ -492,7 +517,7 @@ export function PlayerBar() {
               type="button"
               className="icon-btn player-bar__expand-btn"
               disabled={!currentSong}
-              onClick={() => (isExpanded ? handleCloseExpanded() : setIsExpanded(true))}
+              onClick={() => (isExpanded ? handleCloseExpanded() : openExpanded())}
               aria-label="Expand player"
               aria-expanded={isExpanded}
               title="Expand player"
@@ -505,7 +530,11 @@ export function PlayerBar() {
         </m.footer>
       )}
 
-      <ExpandedPlayer open={isExpanded} onClose={handleCloseExpanded} />
+      <ExpandedPlayer
+        open={isExpanded}
+        onClose={handleCloseExpanded}
+        openedFromQuery={isPlayerQueryOpen}
+      />
     </>
   )
 }

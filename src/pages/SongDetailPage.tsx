@@ -1,7 +1,7 @@
-import { ArrowLeft, Check, Download, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Download, Link2, Play, RotateCcw } from 'lucide-react'
 import * as m from 'motion/react-m'
-import { useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { RevealSection } from '../components/RevealSection.tsx'
@@ -16,10 +16,21 @@ import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 export function SongDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const [searchParams] = useSearchParams()
+  const wantsPlayerView = searchParams.get('view') === 'player'
   const { data: song, isLoading, isError, error, refetch } = useSong(id, false)
   const { data: publicSongs } = useSongs(false)
-  const { currentSong, isPlaying, playSong } = usePlayer()
+  const {
+    currentSong,
+    isPlaying,
+    autoplayBlocked,
+    playbackError,
+    playSong,
+    prepareSongForAutoplay,
+    retryPlayback,
+  } = usePlayer()
   const { copiedId, copyError, copySongLink } = useCopyLink()
+  const autoplayedKeyRef = useRef<string | null>(null)
 
   const orderedQueue = useMemo(() => {
     if (!publicSongs) {
@@ -29,6 +40,17 @@ export function SongDetailPage() {
       (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
     )
   }, [publicSongs])
+
+  useEffect(() => {
+    if (!song) {
+      return
+    }
+    if (autoplayedKeyRef.current === song.id) {
+      return
+    }
+    autoplayedKeyRef.current = song.id
+    prepareSongForAutoplay(song, orderedQueue, { openPlayer: wantsPlayerView })
+  }, [orderedQueue, prepareSongForAutoplay, song, wantsPlayerView])
 
   const moreSongs = useMemo(() => {
     if (!song) {
@@ -126,16 +148,29 @@ export function SongDetailPage() {
                 </dl>
 
                 <div className="detail-actions">
-                  <m.button
-                    type="button"
-                    className="btn btn--primary detail-play-btn"
-                    onClick={() => playSong(song, orderedQueue)}
-                    whileTap={{ scale: 0.96 }}
-                    transition={SPRING_SNAPPY}
-                  >
-                    <PlayPauseIcon isPlaying={showPause} size={16} />
-                    <span>{showPause ? 'Pause' : 'Play'}</span>
-                  </m.button>
+                  {isCurrentSong && autoplayBlocked && !playbackError ? (
+                    <m.button
+                      type="button"
+                      className="btn btn--primary detail-tap-play"
+                      onClick={() => playSong(song, orderedQueue)}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <Play size={18} fill="currentColor" aria-hidden="true" />
+                      <span>Tap to play</span>
+                    </m.button>
+                  ) : (
+                    <m.button
+                      type="button"
+                      className="btn btn--primary detail-play-btn"
+                      onClick={() => playSong(song, orderedQueue)}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <PlayPauseIcon isPlaying={showPause} size={16} />
+                      <span>{showPause ? 'Pause' : 'Play'}</span>
+                    </m.button>
+                  )}
                   <m.button
                     type="button"
                     className="btn"
@@ -168,6 +203,16 @@ export function SongDetailPage() {
                     </m.button>
                   ) : null}
                 </div>
+
+                {isCurrentSong && playbackError ? (
+                  <div className="detail-playback-error" role="alert">
+                    <span className="field__error">{playbackError}</span>
+                    <button type="button" className="btn btn--sm" onClick={retryPlayback}>
+                      <RotateCcw size={13} aria-hidden="true" />
+                      <span>Retry</span>
+                    </button>
+                  </div>
+                ) : null}
 
                 {song.description ? (
                   <p className="detail-description">{song.description}</p>

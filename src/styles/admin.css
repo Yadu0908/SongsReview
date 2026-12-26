@@ -91,16 +91,37 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Admin login gate */
+/* Admin login gate (poster style) */
+.admin-login-marker {
+  display: inline-block;
+  margin-bottom: var(--space-2xs);
+  color: var(--color-accent-text);
+  font-family: var(--font-marker);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  transform: rotate(-2deg);
+}
+
+[data-theme="light"] .admin-login-marker {
+  padding: var(--space-3xs) var(--space-xs);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.admin-login-heading {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 0.94;
+}
+
 .admin-login-card {
-  max-width: 420px;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-md);
   padding: var(--space-lg);
-  border: var(--rule-hair) solid var(--glass-border-strong);
-  border-radius: var(--radius-panel);
+  border: 2px solid var(--color-rule);
+  border-radius: var(--radius-control);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur-soft);
   -webkit-backdrop-filter: var(--glass-blur-soft);
@@ -109,6 +130,48 @@
 
 .admin-login-card .field {
   width: 100%;
+}
+
+.admin-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-password-input {
+  padding-right: 46px;
+}
+
+.admin-password-toggle {
+  position: absolute;
+  right: 4px;
+  width: 34px;
+  height: 34px;
+}
+
+.admin-login-msg {
+  margin-top: var(--space-2xs);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.admin-login-msg.is-rate {
+  color: var(--color-warn);
+}
+
+.admin-login-msg.is-server {
+  color: var(--color-error);
+}
+
+.admin-login-submit {
+  min-height: 46px;
+  padding-inline: var(--space-lg);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Upload form */

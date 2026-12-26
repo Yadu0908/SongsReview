@@ -1,10 +1,14 @@
 import {
+  Check,
   ChevronDown,
   Download,
   ExternalLink,
   ListMusic,
+  Play,
   Repeat,
   Repeat1,
+  RotateCcw,
+  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -16,6 +20,7 @@ import { AnimatePresence, useDragControls, type PanInfo } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
@@ -26,6 +31,7 @@ import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 interface ExpandedPlayerProps {
   open: boolean
   onClose: () => void
+  openedFromQuery?: boolean
 }
 
 function useIsMobileViewport(): boolean {
@@ -43,11 +49,12 @@ function useIsMobileViewport(): boolean {
   return isMobile
 }
 
-export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
+export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: ExpandedPlayerProps) {
   const {
     currentSong,
     upNext,
     isPlaying,
+    autoplayBlocked,
     currentTime,
     duration,
     volume,
@@ -55,6 +62,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     shuffle,
     repeatMode,
     playbackError,
+    retryPlayback,
     playFromQueue,
     togglePlayPause,
     playPrevious,
@@ -65,6 +73,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     toggleShuffle,
     cycleRepeat,
   } = usePlayer()
+  const { copiedId, copyError, copySongLink } = useCopyLink()
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -91,8 +100,14 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     document.body.style.overflow = 'hidden'
     closeBtnRef.current?.focus()
 
-    window.history.pushState({ srwExpandedPlayer: true }, '')
-    pushedHistoryRef.current = true
+    // Only push a synthetic history entry when opened from the bar; when opened from
+    // ?view=player, closing replaces the query param so we land cleanly on /song/:id.
+    if (!openedFromQuery) {
+      window.history.pushState({ srwExpandedPlayer: true }, '')
+      pushedHistoryRef.current = true
+    } else {
+      pushedHistoryRef.current = false
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -124,7 +139,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
         window.history.back()
       }
     }
-  }, [open])
+  }, [open, openedFromQuery])
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 110 || info.velocity.y > 480) {
@@ -206,6 +221,27 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
               </m.button>
               <span className="exp-player__kicker">Now playing</span>
               <div className="exp-player__topbar-actions">
+                <m.button
+                  type="button"
+                  className="icon-btn icon-btn--outlined"
+                  onClick={() => void copySongLink(currentSong.id, { view: 'player' })}
+                  aria-label={
+                    copiedId === `${currentSong.id}:player`
+                      ? 'Player link copied'
+                      : `Share ${currentSong.title}`
+                  }
+                  title={
+                    copiedId === `${currentSong.id}:player` ? 'Copied player link' : 'Share link'
+                  }
+                  whileTap={{ scale: 0.9 }}
+                  transition={SPRING_SNAPPY}
+                >
+                  {copiedId === `${currentSong.id}:player` ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Share2 size={16} aria-hidden="true" />
+                  )}
+                </m.button>
                 {currentSong.allowDownload ? (
                   <m.button
                     type="button"
@@ -242,6 +278,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
                     src={currentSong.coverUrl}
                     alt={`Cover art for ${currentSong.title}`}
                     className="exp-player__art"
+                    decoding="sync"
                     width={400}
                     height={400}
                   />
@@ -253,14 +290,24 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
                   </h2>
                   <div className="exp-player__meta num">
                     {playbackError ? (
-                      <span className="exp-player__error" role="alert">
-                        {playbackError}
-                      </span>
+                      <div className="exp-player__error-row" role="alert">
+                        <span className="exp-player__error">{playbackError}</span>
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          onClick={retryPlayback}
+                        >
+                          <RotateCcw size={13} aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                      </div>
                     ) : (
                       <>
                         <span className="exp-player__status">
                           <Equaliser playing={isPlaying} />
-                          <span>{isPlaying ? 'Playing' : 'Paused'}</span>
+                          <span>
+                            {isPlaying ? 'Playing' : autoplayBlocked ? 'Ready to play' : 'Paused'}
+                          </span>
                         </span>
                         <span>{currentSong.audioFormat}</span>
                         <time dateTime={currentSong.uploadedAt}>
@@ -269,6 +316,23 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
                       </>
                     )}
                   </div>
+                  {autoplayBlocked && !playbackError ? (
+                    <m.button
+                      type="button"
+                      className="btn btn--primary exp-player__tap-play"
+                      onClick={togglePlayPause}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <Play size={18} fill="currentColor" aria-hidden="true" />
+                      <span>Tap to play</span>
+                    </m.button>
+                  ) : null}
+                  {copyError ? (
+                    <p className="field__error" role="alert">
+                      {copyError}
+                    </p>
+                  ) : null}
                   {currentSong.description ? (
                     <p className="exp-player__description">{currentSong.description}</p>
                   ) : null}

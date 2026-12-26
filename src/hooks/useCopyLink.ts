@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function buildSongLink(songId: string): string {
-  return `${window.location.origin}/song/${encodeURIComponent(songId)}`
+export interface SongLinkOptions {
+  view?: 'player'
+}
+
+export function buildSongLink(songId: string, options?: SongLinkOptions): string {
+  const base = `${window.location.origin}/song/${encodeURIComponent(songId)}`
+  if (options?.view === 'player') {
+    return `${base}?view=player`
+  }
+  return base
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -43,15 +51,15 @@ export function useCopyLink() {
     }
   }, [])
 
-  const copySongLink = useCallback(async (songId: string) => {
-    const url = buildSongLink(songId)
+  const copySongLink = useCallback(async (songId: string, options?: SongLinkOptions) => {
+    const url = buildSongLink(songId, options)
     const ok = await copyText(url)
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
     }
     if (ok) {
       setCopyError(null)
-      setCopiedId(songId)
+      setCopiedId(options?.view === 'player' ? `${songId}:player` : songId)
       timerRef.current = window.setTimeout(() => setCopiedId(null), 2000)
     } else {
       setCopiedId(null)

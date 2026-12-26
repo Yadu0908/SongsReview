@@ -60,14 +60,27 @@ function buildShuffleOrder(songs: Song[], firstId: string | null): string[] {
   return firstId ? [firstId, ...rest] : rest
 }
 
+function resolveAbsoluteUrl(src: string): string {
+  try {
+    return new URL(src, window.location.href).href
+  } catch {
+    return src
+  }
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const trackerRef = useRef<ListenTracker | null>(null)
+  const retryTimerRef = useRef<number | null>(null)
+  const retryCountRef = useRef(0)
+  const generationRef = useRef(0)
   const [queue, setQueue] = useState<Song[]>([])
   const [shuffleOrder, setShuffleOrder] = useState<string[]>([])
   const [currentSongId, setCurrentSongId] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolumeState] = useState<number>(() => readStoredVolume())
@@ -75,6 +88,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [shuffle, setShuffle] = useState(false)
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('off')
   const [playbackError, setPlaybackError] = useState<string | null>(null)
+
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => clearRetryTimer()
+  }, [clearRetryTimer])
+
+  const openExpanded = useCallback(() => setIsExpanded(true), [])
+  const closeExpanded = useCallback(() => setIsExpanded(false), [])
 
   const currentSong = useMemo(() => {
     if (!currentSongId) {
@@ -150,38 +177,140 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [flushListenSession])
 
+  const attemptPlay = useCallback(
+    (song: Song, generation: number, isRetry = false) => {
+      const runAttempt = (retryStep: boolean) => {
+        const audio = audioRef.current
+        if (!audio || generation !== generationRef.current) {
+          return
+        }
+        if (retryStep) {
+          audio.src = resolveAbsoluteUrl(song.audioUrl)
+          audio.dataset.songId = song.id
+          audio.load()
+        }
+        const playPromise = audio.play()
+        if (playPromise === undefined) {
+          return
+        }
+        playPromise
+          .then(() => {
+            if (generation !== generationRef.current) {
+              return
+            }
+            retryCountRef.current = 0
+            setIsPlaying(true)
+            setPlaybackError(null)
+            setAutoplayBlocked(false)
+          })
+          .catch((err: unknown) => {
+            if (generation !== generationRef.current) {
+              return
+            }
+            const name = err instanceof DOMException || err instanceof Error ? err.name : ''
+            if (name === 'AbortError') {
+              return
+            }
+            if (name === 'NotAllowedError') {
+              setIsPlaying(false)
+              setPlaybackError(null)
+              setAutoplayBlocked(true)
+              return
+            }
+            if (!retryStep && retryCountRef.current < 1) {
+              retryCountRef.current += 1
+              clearRetryTimer()
+              retryTimerRef.current = window.setTimeout(() => {
+                retryTimerRef.current = null
+                runAttempt(true)
+              }, 450)
+              return
+            }
+            setIsPlaying(false)
+            setAutoplayBlocked(false)
+            setPlaybackError('Could not play this audio file in your browser.')
+          })
+      }
+
+      runAttempt(isRetry)
+    },
+    [clearRetryTimer],
+  )
+
   const loadAndPlay = useCallback(
-    (song: Song) => {
+    (song: Song, options?: { isAutoplay?: boolean; forceReload?: boolean }) => {
       const audio = audioRef.current
       if (!audio) {
         return
       }
+      clearRetryTimer()
+      generationRef.current += 1
+      const generation = generationRef.current
+      retryCountRef.current = 0
       setPlaybackError(null)
-      if (audio.dataset.songId !== song.id || audio.src !== song.audioUrl) {
+      setAutoplayBlocked(false)
+
+      const resolvedUrl = resolveAbsoluteUrl(song.audioUrl)
+      const needsSourceChange =
+        Boolean(options?.forceReload) ||
+        audio.dataset.songId !== song.id ||
+        audio.src !== resolvedUrl
+
+      if (needsSourceChange) {
         flushListenSession()
         trackerRef.current = createTracker(song)
-        audio.src = song.audioUrl
+        audio.src = resolvedUrl
         audio.dataset.songId = song.id
-        audio.currentTime = 0
-        setCurrentTime(0)
+        if (!options?.forceReload) {
+          audio.currentTime = 0
+          setCurrentTime(0)
+        }
         setDuration(song.durationSeconds > 0 ? song.durationSeconds : 0)
       } else if (trackerRef.current?.flushed) {
         trackerRef.current = createTracker(song)
       }
-      const playPromise = audio.play()
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true)
-            setPlaybackError(null)
-          })
-          .catch(() => {
-            setIsPlaying(false)
-            setPlaybackError('Could not play this audio file in your browser.')
-          })
-      }
+
+      attemptPlay(song, generation, false)
     },
-    [flushListenSession],
+    [attemptPlay, clearRetryTimer, flushListenSession],
+  )
+
+  const retryPlayback = useCallback(() => {
+    if (!currentSong) {
+      return
+    }
+    loadAndPlay(currentSong, { forceReload: true })
+  }, [currentSong, loadAndPlay])
+
+  const prepareSongForAutoplay = useCallback(
+    (song: Song, nextQueue?: Song[], options?: { openPlayer?: boolean }) => {
+      let resolvedQueue: Song[]
+      if (nextQueue && nextQueue.length > 0) {
+        resolvedQueue = nextQueue.some((item) => item.id === song.id)
+          ? nextQueue
+          : [song, ...nextQueue]
+      } else {
+        resolvedQueue = queue.some((item) => item.id === song.id)
+          ? queue
+          : [...queue, song]
+      }
+      setQueue(resolvedQueue)
+      if (options?.openPlayer) {
+        setIsExpanded(true)
+      }
+
+      if (currentSongId === song.id && audioRef.current) {
+        if (!audioRef.current.paused) {
+          return
+        }
+        loadAndPlay(song, { isAutoplay: true })
+        return
+      }
+
+      setCurrentSongId(song.id)
+      loadAndPlay(song, { isAutoplay: true })
+    },
+    [currentSongId, loadAndPlay, queue],
   )
 
   const playSong = useCallback(
@@ -205,6 +334,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (audioRef.current.paused) {
           loadAndPlay(song)
         } else {
+          clearRetryTimer()
+          generationRef.current += 1
           audioRef.current.pause()
           setIsPlaying(false)
         }
@@ -214,7 +345,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setCurrentSongId(song.id)
       loadAndPlay(song)
     },
-    [currentSongId, loadAndPlay, queue, shuffle],
+    [clearRetryTimer, currentSongId, loadAndPlay, queue, shuffle],
   )
 
   const playFromQueue = useCallback(
@@ -237,10 +368,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (audio.paused) {
       loadAndPlay(currentSong)
     } else {
+      clearRetryTimer()
+      generationRef.current += 1
       audio.pause()
       setIsPlaying(false)
     }
-  }, [currentSong, loadAndPlay])
+  }, [clearRetryTimer, currentSong, loadAndPlay])
 
   const playPrevious = useCallback(() => {
     const audio = audioRef.current
@@ -333,6 +466,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setQueue((prev) => prev.filter((song) => song.id !== songId))
       setShuffleOrder((prev) => prev.filter((id) => id !== songId))
       if (currentSongId === songId && audioRef.current) {
+        clearRetryTimer()
+        generationRef.current += 1
         flushListenSession()
         trackerRef.current = null
         audioRef.current.pause()
@@ -341,12 +476,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audioRef.current.load()
         setCurrentSongId(null)
         setIsPlaying(false)
+        setIsExpanded(false)
+        setAutoplayBlocked(false)
         setCurrentTime(0)
         setDuration(0)
         setPlaybackError(null)
       }
     },
-    [currentSongId, flushListenSession],
+    [clearRetryTimer, currentSongId, flushListenSession],
   )
 
   useEffect(() => {
@@ -432,10 +569,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }
 
   const handleAudioError = () => {
-    if (currentSongId) {
-      setIsPlaying(false)
-      setPlaybackError('This browser could not decode the selected audio file.')
+    if (!currentSong || !currentSongId) {
+      return
     }
+    if (retryCountRef.current < 1) {
+      retryCountRef.current += 1
+      const generation = generationRef.current
+      clearRetryTimer()
+      retryTimerRef.current = window.setTimeout(() => {
+        retryTimerRef.current = null
+        attemptPlay(currentSong, generation, true)
+      }, 450)
+      return
+    }
+    setIsPlaying(false)
+    setAutoplayBlocked(false)
+    setPlaybackError('Could not play this audio file in your browser.')
   }
 
   const value = useMemo(
@@ -444,6 +593,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       upNext,
       currentSong,
       isPlaying,
+      isExpanded,
+      autoplayBlocked,
       currentTime,
       duration,
       volume,
@@ -451,7 +602,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       shuffle,
       repeatMode,
       playbackError,
+      openExpanded,
+      closeExpanded,
       playSong,
+      prepareSongForAutoplay,
+      retryPlayback,
       playFromQueue,
       togglePlayPause,
       playPrevious,
@@ -469,6 +624,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       upNext,
       currentSong,
       isPlaying,
+      isExpanded,
+      autoplayBlocked,
       currentTime,
       duration,
       volume,
@@ -476,7 +633,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       shuffle,
       repeatMode,
       playbackError,
+      openExpanded,
+      closeExpanded,
       playSong,
+      prepareSongForAutoplay,
+      retryPlayback,
       playFromQueue,
       togglePlayPause,
       playPrevious,

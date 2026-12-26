@@ -331,6 +331,20 @@ async function requireAdmin(request: Request, env: WorkerEnv): Promise<Response 
   return null
 }
 
+async function safeReadS3ErrorCode(response: Response): Promise<string> {
+  try {
+    const text = (await response.text()).slice(0, 1024)
+    const match = /<Code>([A-Za-z0-9_.-]+)<\/Code>/.exec(text)
+    return match?.[1] ?? 'unknown'
+  } catch {
+    return 'unreadable'
+  }
+}
+
+function logServerError(event: string, meta: Record<string, string | number>): void {
+  console.error(event, JSON.stringify(meta))
+}
+
 async function handleHealth(env: WorkerEnv): Promise<Response> {
   let d1: boolean
   try {
@@ -490,6 +504,7 @@ async function streamFromB2(
   cacheControl: string,
   extraHeaders?: Record<string, string>,
   supportRange = false,
+  logContext?: { route: string; songId: string },
 ): Promise<Response> {
   const method = request.method === 'HEAD' ? 'HEAD' : 'GET'
   let upstream: Response
@@ -500,11 +515,21 @@ async function streamFromB2(
       ifRange: supportRange ? request.headers.get('if-range') : null,
       ifNoneMatch: request.headers.get('if-none-match'),
     })
-  } catch {
+  } catch (err: unknown) {
+    logServerError('b2_fetch_throw', {
+      route: logContext?.route ?? 'media',
+      songId: logContext?.songId ?? 'unknown',
+      errorName: err instanceof Error ? err.name : 'Unknown',
+    })
     return jsonResponse({ error: 'Failed to fetch media' }, 502)
   }
 
   if (upstream.status === 404) {
+    logServerError('b2_object_missing', {
+      route: logContext?.route ?? 'media',
+      songId: logContext?.songId ?? 'unknown',
+      status: 404,
+    })
     return jsonResponse({ error: 'Not found' }, 404)
   }
   if (upstream.status === 304) {
@@ -531,6 +556,13 @@ async function streamFromB2(
     return new Response(null, { status: 416, headers: rangeHeaders })
   }
   if (!upstream.ok) {
+    const s3Code = await safeReadS3ErrorCode(upstream)
+    logServerError('b2_upstream_error', {
+      route: logContext?.route ?? 'media',
+      songId: logContext?.songId ?? 'unknown',
+      status: upstream.status,
+      code: s3Code,
+    })
     return jsonResponse({ error: 'Failed to fetch media' }, 502)
   }
 
@@ -569,7 +601,12 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
   let row: SongRow | null
   try {
     row = await querySongById(env, id, isAdmin)
-  } catch {
+  } catch (err: unknown) {
+    logServerError('d1_query_error', {
+      route: 'audio',
+      songId: id,
+      errorName: err instanceof Error ? err.name : 'Unknown',
+    })
     return jsonResponse({ error: 'Failed to load song' }, 500)
   }
   if (!row) {
@@ -584,6 +621,7 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
     cacheControl,
     undefined,
     true,
+    { route: 'audio', songId: id },
   )
 }
 
@@ -610,12 +648,18 @@ async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string
       method: upstreamMethod,
       ifNoneMatch: request.headers.get('if-none-match'),
     })
-  } catch {
+  } catch (err: unknown) {
+    logServerError('b2_fetch_throw', {
+      route: 'cover',
+      songId: id,
+      errorName: err instanceof Error ? err.name : 'Unknown',
+    })
     return jsonResponse({ error: 'Failed to fetch cover' }, 502)
   }
 
   const cacheControl = row.hidden === 1 ? 'private, no-store' : 'public, max-age=300'
   if (upstream.status === 404) {
+    logServerError('b2_object_missing', { route: 'cover', songId: id, status: 404 })
     return jsonResponse({ error: 'Not found' }, 404)
   }
   if (upstream.status === 304) {
@@ -630,6 +674,13 @@ async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string
     return new Response(null, { status: 304, headers: notModifiedHeaders })
   }
   if (!upstream.ok) {
+    const s3Code = await safeReadS3ErrorCode(upstream)
+    logServerError('b2_upstream_error', {
+      route: 'cover',
+      songId: id,
+      status: upstream.status,
+      code: s3Code,
+    })
     return jsonResponse({ error: 'Failed to fetch cover' }, 502)
   }
 
@@ -678,6 +729,7 @@ async function handleDownloadSong(request: Request, env: WorkerEnv, rawId: strin
     'private, no-store',
     { 'content-disposition': buildContentDisposition(fileName) },
     false,
+    { route: 'download', songId: id },
   )
 }
 

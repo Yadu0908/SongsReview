@@ -8,6 +8,8 @@ export interface PlayerContextValue {
   upNext: Song[]
   currentSong: Song | null
   isPlaying: boolean
+  isExpanded: boolean
+  autoplayBlocked: boolean
   currentTime: number
   duration: number
   volume: number
@@ -15,7 +17,11 @@ export interface PlayerContextValue {
   shuffle: boolean
   repeatMode: RepeatMode
   playbackError: string | null
+  openExpanded: () => void
+  closeExpanded: () => void
   playSong: (song: Song, nextQueue?: Song[]) => void
+  prepareSongForAutoplay: (song: Song, nextQueue?: Song[], options?: { openPlayer?: boolean }) => void
+  retryPlayback: () => void
   playFromQueue: (songId: string) => void
   togglePlayPause: () => void
   playPrevious: () => void

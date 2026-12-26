@@ -38,6 +38,18 @@ export interface AdminSessionStatus {
   configured: boolean
 }
 
+export class AdminLoginError extends Error {
+  readonly status: number
+  readonly retryAfterSeconds: number
+
+  constructor(message: string, status: number, retryAfterSeconds = 0) {
+    super(message)
+    this.name = 'AdminLoginError'
+    this.status = status
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
 function mapApiSong(dto: ApiSongPayload): Song {
   const coverUrl =
     dto.hasCustomCover && dto.coverUrl ? dto.coverUrl : generateCoverArt(dto.id, dto.title)
@@ -200,17 +212,33 @@ export async function getAdminSession(): Promise<AdminSessionStatus> {
 }
 
 export async function loginAdmin(password: string): Promise<void> {
-  const response = await fetch('/api/admin/login', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify({ password }),
-  })
+  let response: Response
+  try {
+    response = await fetch('/api/admin/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({ password }),
+    })
+  } catch {
+    throw new AdminLoginError('Could not reach the server. Check your connection and try again.', 0)
+  }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Could not sign in.'))
+    const retryAfter = Number(response.headers.get('retry-after') ?? '0')
+    const fallback =
+      response.status === 401
+        ? 'Incorrect password.'
+        : response.status === 429
+          ? 'Too many failed attempts. Try again later.'
+          : 'Server error while signing in.'
+    throw new AdminLoginError(
+      await readErrorMessage(response, fallback),
+      response.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : 0,
+    )
   }
 }
 
