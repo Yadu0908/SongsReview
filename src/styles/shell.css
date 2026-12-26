@@ -25,6 +25,33 @@
   padding-bottom: var(--space-sm);
 }
 
+/* Keep sidebar & mobile topbar dark while the always-dark About hero is visible */
+.app-shell.is-poster.is-hero-visible .sidebar,
+.app-shell.is-poster.is-hero-visible .mobile-topbar {
+  --color-paper: var(--hero-dark-bg);
+  --color-sidebar: var(--hero-dark-surface);
+  --color-paper-2: var(--hero-dark-surface);
+  --color-paper-3: var(--hero-dark-surface-2);
+  --color-ink: var(--hero-dark-ink);
+  --color-muted: var(--hero-dark-muted);
+  --color-rule: var(--hero-dark-rule);
+  --color-accent: var(--hero-dark-accent);
+  --color-accent-ink: var(--hero-dark-accent-ink);
+  --color-accent-text: var(--hero-dark-accent);
+  --color-focus: var(--hero-dark-accent);
+  --glass-bg: var(--hero-dark-surface);
+  --glass-bg-strong: var(--hero-dark-bg);
+  --glass-border: var(--hero-dark-rule);
+}
+
+.app-shell.is-poster .sidebar,
+.app-shell.is-poster .mobile-topbar {
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
 .app-main:focus {
   outline: none;
 }

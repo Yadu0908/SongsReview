@@ -138,6 +138,16 @@
   --poster-tape: oklch(88% 0.03 92 / 0.72);
   --poster-print-border: #1e1e1b;
 
+  /* Always-dark hero constants (shared by About hero & chrome while hero is visible) */
+  --hero-dark-bg: #080807;
+  --hero-dark-surface: #10100e;
+  --hero-dark-surface-2: #1b1b18;
+  --hero-dark-ink: #f4f1ea;
+  --hero-dark-muted: #b5b2a6;
+  --hero-dark-rule: #2e2e28;
+  --hero-dark-accent: #d7ff3f;
+  --hero-dark-accent-ink: #080807;
+
   --body-weight: 400;
 }
 

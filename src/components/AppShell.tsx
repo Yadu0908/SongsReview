@@ -24,6 +24,7 @@ function readCollapsed(): boolean {
 export function AppShell() {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed())
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isHeroVisible, setIsHeroVisible] = useState(true)
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 48.0625rem)').matches : true,
   )
@@ -69,12 +70,59 @@ export function AppShell() {
     }
   }, [location.pathname])
 
+  useEffect(() => {
+    if (!isPosterRoute) {
+      return
+    }
+
+    let intersection: IntersectionObserver | null = null
+    let mutation: MutationObserver | null = null
+
+    const attach = (target: Element) => {
+      intersection?.disconnect()
+      intersection = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0]
+          if (entry) {
+            setIsHeroVisible(entry.isIntersecting)
+          }
+        },
+        { threshold: 0.05 },
+      )
+      intersection.observe(target)
+    }
+
+    const existing = document.getElementById('about-hero')
+    if (existing) {
+      attach(existing)
+    } else {
+      const container = document.getElementById('main-content')
+      if (container) {
+        mutation = new MutationObserver(() => {
+          const hero = document.getElementById('about-hero')
+          if (hero) {
+            attach(hero)
+            mutation?.disconnect()
+            mutation = null
+          }
+        })
+        mutation.observe(container, { childList: true, subtree: true })
+      }
+    }
+
+    return () => {
+      intersection?.disconnect()
+      mutation?.disconnect()
+    }
+  }, [isPosterRoute])
+
   return (
     <div
       className={[
         'app-shell',
         collapsed ? 'is-sidebar-collapsed' : '',
         isPosterRoute ? 'is-poster' : '',
+        isPosterRoute && isHeroVisible ? 'is-hero-visible' : '',
       ]
         .filter(Boolean)
         .join(' ')}
