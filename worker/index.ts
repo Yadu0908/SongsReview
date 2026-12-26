@@ -607,6 +607,7 @@ async function streamFromB2(
   supportRange = false,
   logContext?: { route: string; songId: string },
   etagOverride?: string,
+  forwardIfRange = true,
 ): Promise<Response> {
   const method = request.method === 'HEAD' ? 'HEAD' : 'GET'
   let upstream: Response
@@ -614,7 +615,7 @@ async function streamFromB2(
     upstream = await fetchB2Object(env, storageKey, {
       method,
       range: supportRange ? request.headers.get('range') : null,
-      ifRange: supportRange ? request.headers.get('if-range') : null,
+      ifRange: supportRange && forwardIfRange ? request.headers.get('if-range') : null,
       ifNoneMatch: etagOverride ? null : request.headers.get('if-none-match'),
     })
   } catch (err: unknown) {
@@ -746,6 +747,13 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
     })
   }
 
+  // Evaluate If-Range against the Worker's own D1-derived ETag rather than forwarding
+  // the synthetic ETag to Backblaze B2 (which only knows its own S3 MD5 ETag).
+  const rawIfRange = request.headers.get('if-range')?.trim() ?? null
+  const hasRange = Boolean(request.headers.get('range'))
+  const ifRangeAllowsRange = !rawIfRange || etagMatches(rawIfRange, etag)
+  const supportRange = hasRange && ifRangeAllowsRange
+
   return streamFromB2(
     request,
     env,
@@ -753,9 +761,10 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
     getAudioContentType(row.format),
     cacheControl,
     undefined,
-    true,
+    supportRange,
     { route: 'audio', songId: id },
     etag,
+    false,
   )
 }
 

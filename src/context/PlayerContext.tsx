@@ -6,6 +6,7 @@ import type { Song } from '../types/song.ts'
 import {
   evictCachedSong,
   isAudioSwActive,
+  requestCachedProgress,
   subscribeAudioCacheMessages,
   withBypassParam,
 } from '../utils/audioCache.ts'
@@ -98,6 +99,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const retryCountRef = useRef(0)
   const generationRef = useRef(0)
   const currentSongIdRef = useRef<string | null>(null)
+  const bufferStateRef = useRef<PlayerBufferState>(EMPTY_BUFFER_STATE)
+  const suppressWaitingTimerRef = useRef<number | null>(null)
+  const suppressWaitingRef = useRef(false)
   const bypassedUrlsRef = useRef<Set<string>>(new Set())
   const swFailedSongsRef = useRef<Set<string>>(new Set())
   const swFailedRef = useRef(false)
@@ -129,8 +133,49 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [currentSongId])
 
   useEffect(() => {
-    return () => clearRetryTimer()
-  }, [clearRetryTimer])
+    bufferStateRef.current = bufferState
+  }, [bufferState])
+
+  const clearSuppressWaiting = useCallback(() => {
+    suppressWaitingRef.current = false
+    if (suppressWaitingTimerRef.current !== null) {
+      window.clearTimeout(suppressWaitingTimerRef.current)
+      suppressWaitingTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearRetryTimer()
+      clearSuppressWaiting()
+    }
+  }, [clearRetryTimer, clearSuppressWaiting])
+
+  const isTimeInsideLoadedPart = useCallback((targetSeconds: number, audio: HTMLAudioElement): boolean => {
+    if (bufferStateRef.current.isCached) {
+      return true
+    }
+    if (audio.buffered.length > 0) {
+      for (let i = 0; i < audio.buffered.length; i += 1) {
+        const start = audio.buffered.start(i)
+        const end = audio.buffered.end(i)
+        if (targetSeconds >= start && targetSeconds <= end - 0.1) {
+          return true
+        }
+      }
+    }
+    if (
+      Number.isFinite(audio.duration) &&
+      audio.duration > 0 &&
+      bufferStateRef.current.bufferedPercent > 0
+    ) {
+      const pct = (targetSeconds / audio.duration) * 100
+      if (pct < bufferStateRef.current.bufferedPercent - 0.5) {
+        return true
+      }
+    }
+    return false
+  }, [])
 
   const getEffectiveAudioUrl = useCallback((song: Song): string => {
     if (swFailedRef.current || bypassedUrlsRef.current.has(song.audioUrl)) {
@@ -195,19 +240,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               : 0
         setBufferState((prev) => {
           const nextPct = Math.max(prev.bufferedPercent, pct, message.cached ? 100 : 0)
+          const nextLoaded = Math.max(prev.loadedBytes, message.loadedBytes)
+          const nextTotal = message.totalBytes > 0 ? message.totalBytes : prev.totalBytes
+          const nextCached = prev.isCached || message.cached
           if (
             prev.bufferedPercent === nextPct &&
-            prev.loadedBytes === message.loadedBytes &&
-            prev.totalBytes === message.totalBytes &&
-            prev.isCached === message.cached
+            prev.loadedBytes === nextLoaded &&
+            prev.totalBytes === nextTotal &&
+            prev.isCached === nextCached
           ) {
             return prev
           }
           return {
             bufferedPercent: nextPct,
-            loadedBytes: message.loadedBytes,
-            totalBytes: message.totalBytes,
-            isCached: message.cached,
+            loadedBytes: nextLoaded,
+            totalBytes: nextTotal,
+            isCached: nextCached,
           }
         })
         return
@@ -374,10 +422,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       if (needsSourceChange) {
         flushListenSession()
+        clearSuppressWaiting()
         trackerRef.current = createTracker(song)
         audio.src = resolvedUrl
         audio.dataset.songId = song.id
         setBufferState(EMPTY_BUFFER_STATE)
+        requestCachedProgress(song.id, song.audioUrl)
         if (!options?.forceReload) {
           audio.currentTime = 0
           setCurrentTime(0)
@@ -389,7 +439,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       attemptPlay(song, generation, false)
     },
-    [attemptPlay, clearRetryTimer, flushListenSession, getEffectiveAudioUrl],
+    [attemptPlay, clearRetryTimer, clearSuppressWaiting, flushListenSession, getEffectiveAudioUrl],
   )
 
   const retryPlayback = useCallback(() => {
@@ -520,23 +570,39 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     loadAndPlay(nextSong)
   }, [currentSong, orderedSongs, loadAndPlay])
 
-  const seekTo = useCallback((seconds: number) => {
-    const audio = audioRef.current
-    if (!audio) {
-      return
-    }
-    const clamped = Math.max(0, Number.isFinite(seconds) ? seconds : 0)
-    const target =
-      Number.isFinite(audio.duration) && audio.duration > 0
-        ? Math.min(audio.duration, clamped)
-        : clamped
-    audio.currentTime = target
-    setCurrentTime(target)
-    if (trackerRef.current) {
-      // Clear lastTime so seek jumps never count as played time or full listens.
-      trackerRef.current.lastTime = null
-    }
-  }, [])
+  const seekTo = useCallback(
+    (seconds: number) => {
+      const audio = audioRef.current
+      if (!audio) {
+        return
+      }
+      const clamped = Math.max(0, Number.isFinite(seconds) ? seconds : 0)
+      const target =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? Math.min(audio.duration, clamped)
+          : clamped
+      if (isTimeInsideLoadedPart(target, audio)) {
+        suppressWaitingRef.current = true
+        setIsBuffering(false)
+        if (suppressWaitingTimerRef.current !== null) {
+          window.clearTimeout(suppressWaitingTimerRef.current)
+        }
+        suppressWaitingTimerRef.current = window.setTimeout(() => {
+          suppressWaitingRef.current = false
+          suppressWaitingTimerRef.current = null
+        }, 800)
+      } else {
+        clearSuppressWaiting()
+      }
+      audio.currentTime = target
+      setCurrentTime(target)
+      if (trackerRef.current) {
+        // Clear lastTime so seek jumps never count as played time or full listens.
+        trackerRef.current.lastTime = null
+      }
+    },
+    [clearSuppressWaiting, isTimeInsideLoadedPart],
+  )
 
   const setVolume = useCallback((value: number) => {
     const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))
@@ -810,12 +876,32 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         onLoadedMetadata={handleLoadedMetadata}
         onDurationChange={handleLoadedMetadata}
         onWaiting={() => {
-          if (currentSongId) {
-            setIsBuffering(true)
+          const audio = audioRef.current
+          if (!currentSongId || !audio) {
+            return
+          }
+          if (
+            suppressWaitingRef.current ||
+            audio.readyState >= 3 ||
+            isTimeInsideLoadedPart(audio.currentTime, audio)
+          ) {
+            return
+          }
+          setIsBuffering(true)
+        }}
+        onSeeked={() => {
+          clearSuppressWaiting()
+          const audio = audioRef.current
+          if (audio && audio.readyState >= 2) {
+            setIsBuffering(false)
           }
         }}
-        onCanPlay={() => setIsBuffering(false)}
+        onCanPlay={() => {
+          clearSuppressWaiting()
+          setIsBuffering(false)
+        }}
         onPlaying={() => {
+          clearSuppressWaiting()
           setIsBuffering(false)
           setIsPlaying(true)
         }}

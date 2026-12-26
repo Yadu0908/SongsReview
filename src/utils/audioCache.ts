@@ -61,6 +61,13 @@ export async function clearAudioCacheStorage(): Promise<void> {
   } catch {
     // Ignore cache API failures.
   }
+  try {
+    if ('indexedDB' in window) {
+      window.indexedDB.deleteDatabase('srw-audio-chunks-v1')
+    }
+  } catch {
+    // Ignore IndexedDB cleanup failures.
+  }
 }
 
 /**
@@ -108,6 +115,10 @@ export function syncCachedSongs(songs: ReadonlyArray<{ id: string; audioUrl: str
     type: 'CACHE_SYNC_SONGS',
     songs: songs.map((song) => ({ id: song.id, audioUrl: song.audioUrl })),
   })
+}
+
+export function requestCachedProgress(songId: string, audioUrl: string): void {
+  postToSw({ type: 'CACHE_GET_PROGRESS', songId, url: audioUrl })
 }
 
 export function subscribeAudioCacheMessages(
