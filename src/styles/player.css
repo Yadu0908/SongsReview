@@ -516,22 +516,27 @@
     0 14px 34px -14px oklch(10% 0.02 80 / 0.36);
 }
 
+/* Exact rounded-border progress ring masked strictly to the outer 2.5px rim */
 .corner-player__ring {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  border-radius: inherit;
+  padding: 2.5px;
   pointer-events: none;
   z-index: 2;
-}
-
-.corner-player__ring-track {
-  stroke: var(--poster-rule);
-}
-
-.corner-player__ring-fill {
-  stroke: var(--poster-accent);
-  transition: stroke-dashoffset 220ms linear;
+  background: conic-gradient(
+    from 0deg,
+    var(--poster-accent) calc(var(--corner-progress, 0) * 1turn),
+    var(--poster-rule) 0
+  );
+  -webkit-mask:
+    linear-gradient(var(--color-ink) 0 0) content-box,
+    linear-gradient(var(--color-ink) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--color-ink) 0 0) content-box,
+    linear-gradient(var(--color-ink) 0 0);
+  mask-composite: exclude;
 }
 
 .corner-player__inner {
@@ -638,7 +643,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .corner-player__ring-fill {
+  .player-seek__rail {
     transition: none;
   }
 }

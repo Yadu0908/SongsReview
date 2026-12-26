@@ -75,9 +75,7 @@ export function PlayerBar() {
   const [volumeOpen, setVolumeOpen] = useState(false)
   const [isDraggingVolume, setIsDraggingVolume] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
-  const [cornerSize, setCornerSize] = useState({ width: 256, height: 64 })
 
-  const cornerRef = useRef<HTMLElement | null>(null)
   const volumeWrapRef = useRef<HTMLDivElement | null>(null)
   const volumeBtnRef = useRef<HTMLButtonElement | null>(null)
   const expandBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -102,26 +100,6 @@ export function PlayerBar() {
     }
     return undefined
   }, [currentSong, isExpanded])
-
-  useEffect(() => {
-    if (!isAboutRoute || !cornerRef.current) {
-      return
-    }
-    const el = cornerRef.current
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect()
-      if (rect.width > 0 && rect.height > 0) {
-        setCornerSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
-      }
-    }
-    updateSize()
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
-    const observer = new ResizeObserver(updateSize)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [isAboutRoute, cornerSong])
 
   useEffect(() => {
     return () => clearHoverCloseTimer()
@@ -262,53 +240,20 @@ export function PlayerBar() {
     .filter(Boolean)
     .join(' ')
 
-  const ringStroke = 2.5
-  const ringW = Math.max(10, cornerSize.width - ringStroke)
-  const ringH = Math.max(10, cornerSize.height - ringStroke)
-  const ringRadius = Math.min(18, ringH / 2)
+  const cornerStyle = { '--corner-progress': String(progressRatio) } as CSSProperties
 
   return (
     <>
       {isAboutRoute && cornerSong ? (
         <m.aside
-          ref={cornerRef}
           layoutId="player-shell"
           transition={SPRING_GENTLE}
           className={isCornerPlaying ? 'corner-player is-playing' : 'corner-player'}
+          style={cornerStyle}
           aria-label="Audio player"
           onClick={handleCornerClick}
         >
-          <svg
-            className="corner-player__ring"
-            viewBox={`0 0 ${cornerSize.width} ${cornerSize.height}`}
-            aria-hidden="true"
-          >
-            <rect
-              className="corner-player__ring-track"
-              x={ringStroke / 2}
-              y={ringStroke / 2}
-              width={ringW}
-              height={ringH}
-              rx={ringRadius}
-              ry={ringRadius}
-              fill="none"
-              strokeWidth={ringStroke}
-            />
-            <rect
-              className="corner-player__ring-fill"
-              x={ringStroke / 2}
-              y={ringStroke / 2}
-              width={ringW}
-              height={ringH}
-              rx={ringRadius}
-              ry={ringRadius}
-              fill="none"
-              strokeWidth={ringStroke}
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - progressRatio}
-            />
-          </svg>
+          <span className="corner-player__ring" aria-hidden="true" />
 
           <div className="corner-player__inner">
             <div className="corner-player__cover-slot">
