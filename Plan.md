@@ -12,9 +12,9 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - Plain CSS with theme tokens (dark default, light, system)
 - Typed mock service layer (swappable for the real API later)
 
-### Phase 2 (later, not set up yet): Cloudflare backend
-- Cloudflare Workers (API and hosting)
-- Cloudflare R2 (songs and cover images)
+### Phase 2 (in progress): Cloudflare + Backblaze B2 backend
+- Cloudflare Workers (API and hosting, configured via `wrangler.jsonc` + `@cloudflare/vite-plugin@1.x`)
+- Backblaze B2 private bucket via S3-compatible API (songs and cover images; no Cloudflare R2)
 - Cloudflare D1 (database)
 
 ## Rules
@@ -26,7 +26,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - Hiding a nav item or route is not security. In Phase 2, the Worker must check admin access on every upload, edit, hide and delete request.
 - Hiding a Download button is not security. In Phase 2, the Worker must enforce `allowDownload` on the server and never allow downloading hidden songs for non-admins.
 - Listen stats endpoints must be admin-only. Track plays with an anonymous listener ID (no personal data) and validate play/completion thresholds server-side.
-- Secrets stay in `.dev.vars` (local) and Cloudflare secrets (live). Never commit them.
+- Secrets stay in `.dev.vars` (local; template in `.dev.vars.example`) and Cloudflare Worker secrets (live). Never commit them and never expose `B2_*` keys to the frontend.
 
 ## Features
 
@@ -74,16 +74,14 @@ Do not set up Cloudflare (Workers, R2, D1) during Phase 1.
 
 Run one prompt at a time after Phase 1 UI is approved and complete.
 
-#### [ ] Step 1: Cloudflare setup
+#### [x] Step 1: Cloudflare setup
 
-```
-Read Plan.md. Do Phase 2, Step 1 only, setup:
-- Add a Cloudflare Worker (TypeScript) using the Cloudflare Vite plugin, so one dev command runs frontend and API.
-- Add wrangler config with an R2 binding (BUCKET) and a D1 binding (DB).
-- Add GET /api/health that checks both bindings work locally.
-- Add .dev.vars to .gitignore.
-Check current Cloudflare docs first. At the end, list the commands I need to run.
-```
+- [x] Added `@cloudflare/vite-plugin` (`^1.72.4` — supports Vite 8 and reads `wrangler.jsonc`, unlike v2.x which requires `cloudflare.config.ts`/`cf`) and `wrangler` (`^4.177.0`) so `npm run dev` (including `-- --host`) runs frontend and Worker together.
+- [x] Added `worker/index.ts` with its own `tsconfig.worker.json` (no `any`) and generated `worker-configuration.d.ts` via `wrangler types`.
+- [x] Added `wrangler.jsonc` with D1 binding `DB` (`songreview-db`, placeholder id), SPA routing (`single-page-application`), and `/api/*` handled first by the Worker.
+- [x] No Cloudflare R2: storage uses a private Backblaze B2 bucket via its S3-compatible API (`B2_ENDPOINT`, `B2_BUCKET`, `B2_KEY_ID`, `B2_APP_KEY` in `.dev.vars`; empty template in `.dev.vars.example`). Keys are Worker-only and never exposed to the frontend.
+- [x] Added `GET /api/health` returning `{ ok, d1, storage }` (`200` when both succeed, `500` otherwise, no internal error details; `storage` only checks that all four `B2_*` settings exist and are non-empty). Unknown `/api/*` routes return JSON `404`.
+- [x] Added `.wrangler` and `.dev.vars` (plus `.dev.vars.*`, excluding `!.dev.vars.example`) to `.gitignore`.
 
 #### [ ] Step 2: Database and API
 
@@ -94,7 +92,7 @@ Read Plan.md. Do Phase 2, Step 2 only:
 - Visibility of hidden songs must be decided from the verified admin session on the server, never from a client flag (such as `includeHidden`).
 - Download endpoint must enforce `allow_download` on the server and must reject downloads for hidden songs from non-admins.
 - Listen stats storage in D1: add a `listen_events` table (`id`, `song_id`, `listener_id` anonymous random UUID or hashed token, `counted_play`, `counted_full_listen`, `percent_heard`, `created_at`) or aggregated `song_stats` table (`song_id`, `total_plays`, `full_listens`, `percent_sum`, `session_count`) plus unique `(song_id, listener_id)` pairs so the Worker computes unique listeners, total plays (after 30s or 50% of duration, whichever is shorter), full listens (at least 90% actually heard, ignoring seeks), and average percent heard. Serve stats only from protected admin routes.
-- Audio and cover streaming from R2 through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC.
+- Audio and cover streaming from the private Backblaze B2 bucket (S3-compatible API) through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC. Never expose B2 credentials to the frontend.
 - Swap the mock SongService implementation for the real API client without changing UI code.
 ```
 
@@ -103,8 +101,8 @@ Read Plan.md. Do Phase 2, Step 2 only:
 ```
 Read Plan.md. Do Phase 2, Step 3 only:
 - /admin login with a password from a secret, using a signed HttpOnly cookie. Rate limit wrong attempts.
-- Upload files directly to R2 with presigned URLs. Validate type and size.
-- Presigned URLs need real R2 credentials and bucket CORS, so tell me exactly what to set up.
+- Upload files directly to the private Backblaze B2 bucket with S3-compatible presigned URLs. Validate type and size.
+- Presigned URLs need B2 application key credentials (B2_ENDPOINT, B2_BUCKET, B2_KEY_ID, B2_APP_KEY) and bucket CORS rules, so tell me exactly what to set up.
 - Protect every admin API route on the Worker (upload, edit, hide, delete).
 ```
 
@@ -113,7 +111,7 @@ Read Plan.md. Do Phase 2, Step 3 only:
 ```
 Read Plan.md. Do Phase 2, Step 4 only:
 - Worker adds Open Graph tags (title, cover) for /song/:id. Hidden songs must not leak details.
-- Give me the deploy steps: create R2 and D1, run migrations, set secrets, deploy.
+- Give me the deploy steps: create D1, configure Backblaze B2 bucket and CORS, run migrations, set Worker secrets (including B2_*), deploy.
 ```
 
 ## Run locally
