@@ -1,7 +1,10 @@
 import type {
   GetSongOptions,
+  ListenSessionRecord,
+  ListenStatsSummary,
   ListSongsOptions,
   Song,
+  SongListenStats,
   UpdateSongInput,
   UploadRequestOptions,
   UploadSongInput,
@@ -9,6 +12,53 @@ import type {
 import { generateCoverArt } from '../utils/coverArt.ts'
 import { getAudioFormat } from '../utils/format.ts'
 import { createInitialSeedSongs } from './mockSeed.ts'
+
+const STATS_STORAGE_KEY = 'srw-listen-stats-v1'
+
+interface StoredSongStats {
+  listenerIds: string[]
+  totalPlays: number
+  fullListens: number
+  sessionCount: number
+  percentSum: number
+}
+
+type StoredStatsMap = Record<string, StoredSongStats>
+
+function readStatsStore(): StoredStatsMap {
+  try {
+    const raw = window.localStorage.getItem(STATS_STORAGE_KEY)
+    if (!raw) {
+      return {}
+    }
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {}
+    }
+    return parsed as StoredStatsMap
+  } catch {
+    return {}
+  }
+}
+
+function writeStatsStore(store: StoredStatsMap): void {
+  try {
+    window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(store))
+  } catch {
+    // Ignore storage errors (private mode, quota).
+  }
+}
+
+function toPublicStats(songId: string, entry: StoredSongStats): SongListenStats {
+  return {
+    songId,
+    uniqueListeners: entry.listenerIds.length,
+    totalPlays: entry.totalPlays,
+    fullListens: entry.fullListens,
+    avgPercentHeard:
+      entry.sessionCount > 0 ? Math.round(entry.percentSum / entry.sessionCount) : 0,
+  }
+}
 
 let songsStore: Song[] = createInitialSeedSongs()
 const uploadedObjectUrls = new Set<string>()
@@ -191,5 +241,70 @@ export const mockSongService = {
     revokeIfOwned(existing.audioUrl)
     revokeIfOwned(existing.coverUrl)
     songsStore = songsStore.filter((song) => song.id !== id)
+    const stats = readStatsStore()
+    if (id in stats) {
+      delete stats[id]
+      writeStatsStore(stats)
+    }
+  },
+
+  async getStats(): Promise<ListenStatsSummary> {
+    await delay(80)
+    const store = readStatsStore()
+    const bySongId: Record<string, SongListenStats> = {}
+    const uniqueAll = new Set<string>()
+    let totalPlays = 0
+    let fullListens = 0
+    let sessionCount = 0
+    let percentSum = 0
+
+    for (const [songId, entry] of Object.entries(store)) {
+      bySongId[songId] = toPublicStats(songId, entry)
+      for (const listenerId of entry.listenerIds) {
+        uniqueAll.add(listenerId)
+      }
+      totalPlays += entry.totalPlays
+      fullListens += entry.fullListens
+      sessionCount += entry.sessionCount
+      percentSum += entry.percentSum
+    }
+
+    return {
+      totals: {
+        uniqueListeners: uniqueAll.size,
+        totalPlays,
+        fullListens,
+        avgPercentHeard: sessionCount > 0 ? Math.round(percentSum / sessionCount) : 0,
+      },
+      bySongId,
+    }
+  },
+
+  async recordListenSession(record: ListenSessionRecord): Promise<void> {
+    if (!record.countedPlay) {
+      return
+    }
+    const store = readStatsStore()
+    const existing: StoredSongStats = store[record.songId] ?? {
+      listenerIds: [],
+      totalPlays: 0,
+      fullListens: 0,
+      sessionCount: 0,
+      percentSum: 0,
+    }
+
+    if (!existing.listenerIds.includes(record.listenerId)) {
+      existing.listenerIds.push(record.listenerId)
+    }
+    existing.totalPlays += 1
+    if (record.countedFullListen) {
+      existing.fullListens += 1
+    }
+    const clampedPct = Math.min(100, Math.max(0, Math.round(record.percentHeard)))
+    existing.sessionCount += 1
+    existing.percentSum += clampedPct
+
+    store[record.songId] = existing
+    writeStatsStore(store)
   },
 }

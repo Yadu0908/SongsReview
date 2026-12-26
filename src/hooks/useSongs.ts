@@ -10,6 +10,7 @@ export const songKeys = {
   details: () => [...songKeys.all, 'detail'] as const,
   detail: (id: string, includeHidden: boolean) =>
     [...songKeys.details(), id, includeHidden ? 'admin' : 'public'] as const,
+  stats: () => [...songKeys.all, 'stats'] as const,
 }
 
 export function useSongs(includeHidden = false) {
@@ -44,5 +45,12 @@ export function useDeleteSong() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: songKeys.all })
     },
+  })
+}
+
+export function useSongStats() {
+  return useQuery({
+    queryKey: songKeys.stats(),
+    queryFn: () => songService.getStats(),
   })
 }

@@ -73,3 +73,29 @@ export interface UploadJob {
   songId: string | null
   startedAt: number
 }
+
+export interface SongListenStats {
+  songId: string
+  uniqueListeners: number
+  totalPlays: number
+  fullListens: number
+  avgPercentHeard: number
+}
+
+export interface ListenStatsSummary {
+  totals: {
+    uniqueListeners: number
+    totalPlays: number
+    fullListens: number
+    avgPercentHeard: number
+  }
+  bySongId: Record<string, SongListenStats>
+}
+
+export interface ListenSessionRecord {
+  songId: string
+  listenerId: string
+  countedPlay: boolean
+  countedFullListen: boolean
+  percentHeard: number
+}

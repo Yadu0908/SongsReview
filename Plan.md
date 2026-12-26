@@ -25,6 +25,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - During Phase 1, `/admin` has no real login and uses in-memory/session mock data only. It is not secured until the Worker exists.
 - Hiding a nav item or route is not security. In Phase 2, the Worker must check admin access on every upload, edit, hide and delete request.
 - Hiding a Download button is not security. In Phase 2, the Worker must enforce `allowDownload` on the server and never allow downloading hidden songs for non-admins.
+- Listen stats endpoints must be admin-only. Track plays with an anonymous listener ID (no personal data) and validate play/completion thresholds server-side.
 - Secrets stay in `.dev.vars` (local) and Cloudflare secrets (live). Never commit them.
 
 ## Features
@@ -92,6 +93,7 @@ Read Plan.md. Do Phase 2, Step 2 only:
 - API to list songs and get one song. Hidden songs must not be returned or playable for non-admins.
 - Visibility of hidden songs must be decided from the verified admin session on the server, never from a client flag (such as `includeHidden`).
 - Download endpoint must enforce `allow_download` on the server and must reject downloads for hidden songs from non-admins.
+- Listen stats storage in D1: add a `listen_events` table (`id`, `song_id`, `listener_id` anonymous random UUID or hashed token, `counted_play`, `counted_full_listen`, `percent_heard`, `created_at`) or aggregated `song_stats` table (`song_id`, `total_plays`, `full_listens`, `percent_sum`, `session_count`) plus unique `(song_id, listener_id)` pairs so the Worker computes unique listeners, total plays (after 30s or 50% of duration, whichever is shorter), full listens (at least 90% actually heard, ignoring seeks), and average percent heard. Serve stats only from protected admin routes.
 - Audio and cover streaming from R2 through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC.
 - Swap the mock SongService implementation for the real API client without changing UI code.
 ```

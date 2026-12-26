@@ -1,5 +1,7 @@
 import type {
   GetSongOptions,
+  ListenSessionRecord,
+  ListenStatsSummary,
   ListSongsOptions,
   Song,
   UpdateSongInput,
@@ -18,7 +20,7 @@ import { mockSongService } from './mockSongService.ts'
  * /song/:id. The real API must decide visibility from the verified admin
  * session on the server, never from a client-supplied flag. It must also
  * enforce `allowDownload` server-side and ensure hidden songs are never
- * downloadable by non-admins.
+ * downloadable by non-admins. Listen stats endpoints must be admin-only.
  */
 export interface SongService {
   list(options?: ListSongsOptions): Promise<Song[]>
@@ -26,6 +28,8 @@ export interface SongService {
   upload(input: UploadSongInput, options?: UploadRequestOptions): Promise<Song>
   update(input: UpdateSongInput): Promise<Song>
   delete(id: string): Promise<void>
+  getStats(): Promise<ListenStatsSummary>
+  recordListenSession(record: ListenSessionRecord): Promise<void>
 }
 
 export const songService: SongService = mockSongService

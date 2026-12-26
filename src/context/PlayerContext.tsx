@@ -1,9 +1,37 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { songKeys } from '../hooks/useSongs.ts'
+import { songService } from '../services/songService.ts'
 import type { Song } from '../types/song.ts'
+import { getAnonymousListenerId } from '../utils/listenerId.ts'
 import { PlayerContext, type RepeatMode } from './playerContext.ts'
 
 const VOLUME_STORAGE_KEY = 'srw-volume'
 const REPEAT_CYCLE: readonly RepeatMode[] = ['off', 'all', 'one']
+
+interface ListenTracker {
+  songId: string
+  duration: number
+  lastTime: number | null
+  playedSeconds: number
+  coveredBuckets: Set<number>
+  countedPlay: boolean
+  countedFull: boolean
+  flushed: boolean
+}
+
+function createTracker(song: Song): ListenTracker {
+  return {
+    songId: song.id,
+    duration: song.durationSeconds > 0 ? song.durationSeconds : 0,
+    lastTime: null,
+    playedSeconds: 0,
+    coveredBuckets: new Set<number>(),
+    countedPlay: false,
+    countedFull: false,
+    flushed: false,
+  }
+}
 
 function readStoredVolume(): number {
   try {
@@ -33,7 +61,9 @@ function buildShuffleOrder(songs: Song[], firstId: string | null): string[] {
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const trackerRef = useRef<ListenTracker | null>(null)
   const [queue, setQueue] = useState<Song[]>([])
   const [shuffleOrder, setShuffleOrder] = useState<string[]>([])
   const [currentSongId, setCurrentSongId] = useState<string | null>(null)
@@ -87,32 +117,72 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return after
   }, [currentSong, orderedSongs, repeatMode])
 
-  const loadAndPlay = useCallback((song: Song) => {
-    const audio = audioRef.current
-    if (!audio) {
+  const flushListenSession = useCallback(() => {
+    const tracker = trackerRef.current
+    if (!tracker || tracker.flushed || !tracker.countedPlay || tracker.duration <= 0) {
       return
     }
-    setPlaybackError(null)
-    if (audio.dataset.songId !== song.id || audio.src !== song.audioUrl) {
-      audio.src = song.audioUrl
-      audio.dataset.songId = song.id
-      audio.currentTime = 0
-      setCurrentTime(0)
-      setDuration(song.durationSeconds > 0 ? song.durationSeconds : 0)
+    tracker.flushed = true
+    const totalBuckets = Math.max(1, Math.ceil(tracker.duration))
+    const percentHeard = Math.min(
+      100,
+      Math.round((tracker.coveredBuckets.size / totalBuckets) * 100),
+    )
+    void songService
+      .recordListenSession({
+        songId: tracker.songId,
+        listenerId: getAnonymousListenerId(),
+        countedPlay: true,
+        countedFullListen: tracker.countedFull,
+        percentHeard,
+      })
+      .then(() => {
+        void queryClient.invalidateQueries({ queryKey: songKeys.stats() })
+      })
+  }, [queryClient])
+
+  useEffect(() => {
+    const onPageHide = () => flushListenSession()
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      flushListenSession()
     }
-    const playPromise = audio.play()
-    if (playPromise !== undefined) {
-      playPromise
-        .then(() => {
-          setIsPlaying(true)
-          setPlaybackError(null)
-        })
-        .catch(() => {
-          setIsPlaying(false)
-          setPlaybackError('Could not play this audio file in your browser.')
-        })
-    }
-  }, [])
+  }, [flushListenSession])
+
+  const loadAndPlay = useCallback(
+    (song: Song) => {
+      const audio = audioRef.current
+      if (!audio) {
+        return
+      }
+      setPlaybackError(null)
+      if (audio.dataset.songId !== song.id || audio.src !== song.audioUrl) {
+        flushListenSession()
+        trackerRef.current = createTracker(song)
+        audio.src = song.audioUrl
+        audio.dataset.songId = song.id
+        audio.currentTime = 0
+        setCurrentTime(0)
+        setDuration(song.durationSeconds > 0 ? song.durationSeconds : 0)
+      } else if (trackerRef.current?.flushed) {
+        trackerRef.current = createTracker(song)
+      }
+      const playPromise = audio.play()
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setIsPlaying(true)
+            setPlaybackError(null)
+          })
+          .catch(() => {
+            setIsPlaying(false)
+            setPlaybackError('Could not play this audio file in your browser.')
+          })
+      }
+    },
+    [flushListenSession],
+  )
 
   const playSong = useCallback(
     (song: Song, nextQueue?: Song[]) => {
@@ -212,6 +282,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         : clamped
     audio.currentTime = target
     setCurrentTime(target)
+    if (trackerRef.current) {
+      // Clear lastTime so seek jumps never count as played time or full listens.
+      trackerRef.current.lastTime = null
+    }
   }, [])
 
   const setVolume = useCallback((value: number) => {
@@ -259,6 +333,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setQueue((prev) => prev.filter((song) => song.id !== songId))
       setShuffleOrder((prev) => prev.filter((id) => id !== songId))
       if (currentSongId === songId && audioRef.current) {
+        flushListenSession()
+        trackerRef.current = null
         audioRef.current.pause()
         audioRef.current.removeAttribute('src')
         audioRef.current.removeAttribute('data-song-id')
@@ -270,7 +346,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlaybackError(null)
       }
     },
-    [currentSongId],
+    [currentSongId, flushListenSession],
   )
 
   useEffect(() => {
@@ -283,19 +359,59 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [volume, isMuted])
 
   const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime)
+    const audio = audioRef.current
+    if (!audio) {
+      return
     }
+    const now = audio.currentTime
+    setCurrentTime(now)
+
+    const tracker = trackerRef.current
+    if (!tracker || audio.paused) {
+      return
+    }
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      tracker.duration = audio.duration
+    }
+    if (tracker.lastTime !== null) {
+      const delta = now - tracker.lastTime
+      if (delta > 0 && delta <= 1.5) {
+        tracker.playedSeconds += delta
+        const startBucket = Math.floor(tracker.lastTime)
+        const endBucket = Math.floor(now)
+        for (let b = startBucket; b <= endBucket; b += 1) {
+          if (b >= 0) {
+            tracker.coveredBuckets.add(b)
+          }
+        }
+        if (tracker.duration > 0) {
+          const playThreshold = Math.min(30, tracker.duration * 0.5)
+          if (!tracker.countedPlay && tracker.playedSeconds >= playThreshold) {
+            tracker.countedPlay = true
+          }
+          const totalBuckets = Math.max(1, Math.ceil(tracker.duration))
+          if (!tracker.countedFull && tracker.coveredBuckets.size / totalBuckets >= 0.9) {
+            tracker.countedFull = true
+          }
+        }
+      }
+    }
+    tracker.lastTime = now
   }
 
   const handleLoadedMetadata = () => {
     if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
       setDuration(audioRef.current.duration)
+      if (trackerRef.current && audioRef.current.duration > 0) {
+        trackerRef.current.duration = audioRef.current.duration
+      }
     }
   }
 
   const handleEnded = () => {
+    flushListenSession()
     if (repeatMode === 'one' && audioRef.current && currentSong) {
+      trackerRef.current = createTracker(currentSong)
       audioRef.current.currentTime = 0
       setCurrentTime(0)
       loadAndPlay(currentSong)
