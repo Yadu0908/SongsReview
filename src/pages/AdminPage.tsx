@@ -37,7 +37,7 @@ import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { EmptyState, ErrorState } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
-import { useDeleteSong, useSongs, useUpdateSong } from '../hooks/useSongs.ts'
+import { useDeleteSong, useSongs, useSongStats, useUpdateSong } from '../hooks/useSongs.ts'
 import { useUploads } from '../hooks/useUploads.ts'
 import '../styles/admin.css'
 import type { Song } from '../types/song.ts'
@@ -103,6 +103,7 @@ export default function AdminPage() {
 
   // Mock-only flag: real API must derive visibility from server admin session.
   const { data: songs, isLoading, isError, error, refetch } = useSongs(true)
+  const { data: stats } = useSongStats()
   const updateSongMutation = useUpdateSong()
   const deleteSongMutation = useDeleteSong()
   const { startUpload } = useUploads()
@@ -554,6 +555,37 @@ export default function AdminPage() {
         </form>
       </section>
 
+      <section className="admin-section" aria-labelledby="stats-heading">
+        <div className="admin-section__head">
+          <h2 id="stats-heading">Listen stats</h2>
+          <span className="admin-section__note">Demo data from this browser</span>
+        </div>
+
+        <div className="admin-stats-grid" role="region" aria-label="Total listen stats">
+          <div className="admin-stat">
+            <span className="admin-stat__label">Total plays</span>
+            <span className="admin-stat__value num">{stats?.totals.totalPlays ?? 0}</span>
+          </div>
+          <div className="admin-stat">
+            <span className="admin-stat__label">Unique listeners</span>
+            <span className="admin-stat__value num">{stats?.totals.uniqueListeners ?? 0}</span>
+          </div>
+          <div className="admin-stat">
+            <span className="admin-stat__label">Full listens</span>
+            <span className="admin-stat__value num">{stats?.totals.fullListens ?? 0}</span>
+          </div>
+          <div className="admin-stat">
+            <span className="admin-stat__label">Average heard</span>
+            <span className="admin-stat__value num">{stats?.totals.avgPercentHeard ?? 0}%</span>
+          </div>
+        </div>
+
+        <p className="field__hint">
+          A play counts after 30 seconds or half the song, whichever is shorter. A full listen
+          requires at least 90% actually played; seeking forward does not count.
+        </p>
+      </section>
+
       <section className="admin-section" aria-labelledby="manage-heading">
         <div className="admin-section__head">
           <h2 id="manage-heading">Uploaded songs</h2>
@@ -611,6 +643,11 @@ export default function AdminPage() {
               const isCurrent = currentSong?.id === song.id
               const showPause = isCurrent && isPlaying
               const isCopied = copiedId === song.id
+              const songStats = stats?.bySongId[song.id]
+              const plays = songStats?.totalPlays ?? 0
+              const listeners = songStats?.uniqueListeners ?? 0
+              const full = songStats?.fullListens ?? 0
+              const avgPct = songStats?.avgPercentHeard ?? 0
 
               return (
                 <li key={song.id} className="admin-row">
@@ -648,6 +685,16 @@ export default function AdminPage() {
                           {song.durationSeconds > 0 ? (
                             <span>{formatDuration(song.durationSeconds)}</span>
                           ) : null}
+                        </div>
+                        <div className="admin-row__stats num">
+                          <span>
+                            {plays} {plays === 1 ? 'play' : 'plays'}
+                          </span>
+                          <span>
+                            {listeners} {listeners === 1 ? 'listener' : 'listeners'}
+                          </span>
+                          <span>{full} full</span>
+                          <span>{avgPct}% avg</span>
                         </div>
                       </div>
                     </div>
