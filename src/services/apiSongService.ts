@@ -1,13 +1,16 @@
 import type {
   AudioFormat,
+  GetSongOptions,
   ListenSessionRecord,
   ListenStatsSummary,
+  ListSongsOptions,
   Song,
   UpdateSongInput,
   UploadRequestOptions,
   UploadSongInput,
 } from '../types/song.ts'
 import { generateCoverArt } from '../utils/coverArt.ts'
+import { getAudioFormat } from '../utils/format.ts'
 
 interface ApiSongPayload {
   id: string
@@ -23,10 +26,16 @@ interface ApiSongPayload {
   allowDownload: boolean
   versionNumber: number
   versionNotes: string
+  hidden?: boolean
 }
 
 interface ApiListResponse {
   songs: ApiSongPayload[]
+}
+
+export interface AdminSessionStatus {
+  authenticated: boolean
+  configured: boolean
 }
 
 function mapApiSong(dto: ApiSongPayload): Song {
@@ -45,7 +54,7 @@ function mapApiSong(dto: ApiSongPayload): Song {
     fileSizeBytes: dto.fileSizeBytes,
     durationSeconds: dto.durationSeconds,
     uploadedAt: dto.uploadedAt,
-    hidden: false,
+    hidden: dto.hidden ?? false,
     allowDownload: dto.allowDownload,
   }
 }
@@ -62,13 +71,174 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
   return fallback
 }
 
-const ADMIN_PENDING_ERROR = 'Admin write API is not available yet (Phase 2, Step 3).'
+function readAudioDuration(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const audio = document.createElement('audio')
+    audio.preload = 'metadata'
+    const cleanup = () => {
+      audio.removeEventListener('loadedmetadata', onLoaded)
+      audio.removeEventListener('error', onError)
+      audio.src = ''
+      URL.revokeObjectURL(url)
+    }
+    const onLoaded = () => {
+      const dur = Number.isFinite(audio.duration) ? audio.duration : 0
+      cleanup()
+      resolve(dur)
+    }
+    const onError = () => {
+      cleanup()
+      resolve(0)
+    }
+    audio.addEventListener('loadedmetadata', onLoaded, { once: true })
+    audio.addEventListener('error', onError, { once: true })
+    audio.src = url
+  })
+}
+
+function inferCoverMime(file: File): string {
+  const raw = file.type.split(';')[0]?.trim().toLowerCase() ?? ''
+  if (
+    raw === 'image/jpeg' ||
+    raw === 'image/png' ||
+    raw === 'image/webp' ||
+    raw === 'image/avif' ||
+    raw === 'image/gif'
+  ) {
+    return raw
+  }
+  const lower = file.name.toLowerCase()
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+    return 'image/jpeg'
+  }
+  if (lower.endsWith('.png')) {
+    return 'image/png'
+  }
+  if (lower.endsWith('.webp')) {
+    return 'image/webp'
+  }
+  if (lower.endsWith('.avif')) {
+    return 'image/avif'
+  }
+  if (lower.endsWith('.gif')) {
+    return 'image/gif'
+  }
+  return raw || 'application/octet-stream'
+}
+
+function uploadBlobWithProgress(
+  url: string,
+  file: File,
+  contentType: string,
+  signal: AbortSignal | undefined,
+  onProgress: (loadedBytes: number, totalBytes: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Upload cancelled', 'AbortError'))
+      return
+    }
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    xhr.withCredentials = true
+    xhr.setRequestHeader('content-type', contentType)
+
+    const onAbort = () => {
+      xhr.abort()
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress(event.loaded, event.total)
+      }
+    }
+
+    xhr.onload = () => {
+      signal?.removeEventListener('abort', onAbort)
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(file.size, file.size)
+        resolve()
+        return
+      }
+      let message = 'Upload failed. Try again.'
+      try {
+        const parsed = JSON.parse(xhr.responseText) as { error?: unknown }
+        if (typeof parsed.error === 'string' && parsed.error.trim().length > 0) {
+          message = parsed.error
+        }
+      } catch {
+        // Keep generic message.
+      }
+      reject(new Error(message))
+    }
+
+    xhr.onerror = () => {
+      signal?.removeEventListener('abort', onAbort)
+      reject(new Error('Network error during upload.'))
+    }
+
+    xhr.onabort = () => {
+      signal?.removeEventListener('abort', onAbort)
+      reject(new DOMException('Upload cancelled', 'AbortError'))
+    }
+
+    xhr.send(file)
+  })
+}
+
+export async function getAdminSession(): Promise<AdminSessionStatus> {
+  const response = await fetch('/api/admin/session', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) {
+    return { authenticated: false, configured: false }
+  }
+  return (await response.json()) as AdminSessionStatus
+}
+
+export async function loginAdmin(password: string): Promise<void> {
+  const response = await fetch('/api/admin/login', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  })
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, 'Could not sign in.'))
+  }
+}
+
+export async function logoutAdmin(): Promise<void> {
+  await fetch('/api/admin/logout', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  })
+}
+
+async function abortPendingUpload(uploadId: string): Promise<void> {
+  try {
+    await fetch(`/api/admin/uploads/${encodeURIComponent(uploadId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
+  } catch {
+    // Ignore cleanup errors.
+  }
+}
 
 export const apiSongService = {
-  // Note: intentionally ignores any client-side includeHidden flag.
-  // Visibility is enforced strictly on the server.
-  async list(): Promise<Song[]> {
-    const response = await fetch('/api/songs', {
+  // Note: public routes ignore any client flag; admin route requires a verified server session.
+  async list(options?: ListSongsOptions): Promise<Song[]> {
+    const endpoint = options?.includeHidden ? '/api/admin/songs' : '/api/songs'
+    const response = await fetch(endpoint, {
+      credentials: 'same-origin',
       headers: { accept: 'application/json' },
     })
     if (!response.ok) {
@@ -78,8 +248,10 @@ export const apiSongService = {
     return payload.songs.map(mapApiSong)
   },
 
-  async get(id: string): Promise<Song | null> {
-    const response = await fetch(`/api/songs/${encodeURIComponent(id)}`, {
+  async get(id: string, options?: GetSongOptions): Promise<Song | null> {
+    const base = options?.includeHidden ? '/api/admin/songs' : '/api/songs'
+    const response = await fetch(`${base}/${encodeURIComponent(id)}`, {
+      credentials: 'same-origin',
       headers: { accept: 'application/json' },
     })
     if (response.status === 404) {
@@ -92,20 +264,146 @@ export const apiSongService = {
     return mapApiSong(payload)
   },
 
-  async upload(_input: UploadSongInput, _options?: UploadRequestOptions): Promise<Song> {
-    void _input
-    void _options
-    throw new Error(ADMIN_PENDING_ERROR)
+  async upload(input: UploadSongInput, options?: UploadRequestOptions): Promise<Song> {
+    const audioFormat = getAudioFormat(input.audioFile)
+    const audioContentType = audioFormat === 'FLAC' ? 'audio/flac' : 'audio/wav'
+    const coverContentType = input.coverFile ? inferCoverMime(input.coverFile) : null
+    const durationSeconds = await readAudioDuration(input.audioFile)
+
+    if (options?.signal?.aborted) {
+      throw new DOMException('Upload cancelled', 'AbortError')
+    }
+
+    const createRes = await fetch('/api/admin/uploads', {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: options?.signal,
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        title: input.title.trim(),
+        description: input.description.trim(),
+        allowDownload: input.allowDownload ?? true,
+        audioFormat,
+        audioSizeBytes: input.audioFile.size,
+        durationSeconds,
+        coverContentType,
+        coverSizeBytes: input.coverFile ? input.coverFile.size : 0,
+      }),
+    })
+    if (!createRes.ok) {
+      throw new Error(await readErrorMessage(createRes, 'Could not start upload.'))
+    }
+    const { uploadId } = (await createRes.json()) as { uploadId: string }
+
+    const totalBytes = input.audioFile.size + (input.coverFile ? input.coverFile.size : 0)
+    let uploadedAudio = 0
+    let uploadedCover = 0
+    const emitProgress = () => {
+      if (totalBytes <= 0) {
+        return
+      }
+      const pct = Math.min(99, Math.round(((uploadedAudio + uploadedCover) / totalBytes) * 100))
+      options?.onProgress?.(pct)
+    }
+
+    try {
+      await uploadBlobWithProgress(
+        `/api/admin/uploads/${encodeURIComponent(uploadId)}/audio`,
+        input.audioFile,
+        audioContentType,
+        options?.signal,
+        (loaded) => {
+          uploadedAudio = loaded
+          emitProgress()
+        },
+      )
+
+      if (input.coverFile && coverContentType) {
+        await uploadBlobWithProgress(
+          `/api/admin/uploads/${encodeURIComponent(uploadId)}/cover`,
+          input.coverFile,
+          coverContentType,
+          options?.signal,
+          (loaded) => {
+            uploadedCover = loaded
+            emitProgress()
+          },
+        )
+      }
+
+      const completeRes = await fetch(
+        `/api/admin/uploads/${encodeURIComponent(uploadId)}/complete`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: options?.signal,
+          headers: { accept: 'application/json' },
+        },
+      )
+      if (!completeRes.ok) {
+        throw new Error(await readErrorMessage(completeRes, 'Could not finish upload.'))
+      }
+      options?.onProgress?.(100)
+      return mapApiSong((await completeRes.json()) as ApiSongPayload)
+    } catch (err: unknown) {
+      await abortPendingUpload(uploadId)
+      throw err
+    }
   },
 
-  async update(_input: UpdateSongInput): Promise<Song> {
-    void _input
-    throw new Error(ADMIN_PENDING_ERROR)
+  async update(input: UpdateSongInput): Promise<Song> {
+    const encodedId = encodeURIComponent(input.id)
+    const response = await fetch(`/api/admin/songs/${encodedId}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        title: input.title,
+        description: input.description,
+        hidden: input.hidden,
+        allowDownload: input.allowDownload,
+        removeCover: input.removeCover,
+      }),
+    })
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, 'Could not update song.'))
+    }
+    let updated = mapApiSong((await response.json()) as ApiSongPayload)
+
+    if (input.coverFile) {
+      const coverMime = inferCoverMime(input.coverFile)
+      const coverRes = await fetch(`/api/admin/songs/${encodedId}/cover`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'content-type': coverMime,
+          accept: 'application/json',
+        },
+        body: input.coverFile,
+      })
+      if (!coverRes.ok) {
+        throw new Error(await readErrorMessage(coverRes, 'Could not upload cover image.'))
+      }
+      updated = mapApiSong((await coverRes.json()) as ApiSongPayload)
+    }
+    return updated
   },
 
-  async delete(_id: string): Promise<void> {
-    void _id
-    throw new Error(ADMIN_PENDING_ERROR)
+  async delete(id: string): Promise<void> {
+    const response = await fetch(`/api/admin/songs/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    })
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, 'Could not delete song.'))
+    }
   },
 
   async getStats(): Promise<ListenStatsSummary> {

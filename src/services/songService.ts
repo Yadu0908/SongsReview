@@ -13,15 +13,13 @@ import { mockSongService } from './mockSongService.ts'
 
 /**
  * Single typed data-access boundary for songs.
- * Set `VITE_USE_API=true` to use the Worker API for reads (`list` and `get`);
- * mock data stays default until the admin upload API exists (Phase 2, Step 3).
+ * Uses the Cloudflare Worker API by default; set `VITE_USE_MOCK=true` to use
+ * the in-memory mock service for offline UI previews.
  *
- * Security note: `includeHidden` exists strictly for the in-memory mock so the
- * frontend can show hidden songs on /admin while keeping them off / and
- * /song/:id. The real API must decide visibility from the verified admin
- * session on the server, never from a client-supplied flag. It must also
- * enforce `allowDownload` server-side and ensure hidden songs are never
- * downloadable by non-admins. Listen stats endpoints must be admin-only.
+ * Security note: `includeHidden` only switches which endpoint the client calls
+ * (`/api/admin/songs` vs `/api/songs`). The Worker strictly requires a verified
+ * admin session and valid Origin on `/api/admin/*`, enforces `allowDownload`
+ * server-side, and never returns hidden songs on public routes.
  */
 export interface SongService {
   list(options?: ListSongsOptions): Promise<Song[]>
@@ -33,6 +31,6 @@ export interface SongService {
   recordListenSession(record: ListenSessionRecord): Promise<void>
 }
 
-const useApi = import.meta.env.VITE_USE_API === 'true'
+export const isMockMode = import.meta.env.VITE_USE_MOCK === 'true'
 
-export const songService: SongService = useApi ? apiSongService : mockSongService
+export const songService: SongService = isMockMode ? mockSongService : apiSongService

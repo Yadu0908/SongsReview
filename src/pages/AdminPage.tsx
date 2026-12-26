@@ -1,10 +1,8 @@
 /**
  * SECURITY NOTE:
- * This Admin page has NO real login yet and is NOT secured until the
- * Cloudflare Worker backend exists (Phase 2). In Phase 2, every upload, edit,
- * hide, and delete route must enforce admin authentication on the server, and
- * hidden-song visibility must be decided strictly from the server session
- * (never from a client flag like `includeHidden`).
+ * In API mode (default), `/admin` requires a verified HMAC-signed HttpOnly
+ * session cookie plus matching Origin on every `/api/admin/*` request.
+ * Mock mode (`VITE_USE_MOCK=true`) has no login and stays in browser memory.
  */
 
 import {
@@ -13,6 +11,8 @@ import {
   EyeOff,
   ImagePlus,
   Link2,
+  Lock,
+  LogOut,
   Music,
   Pencil,
   ShieldAlert,
@@ -31,6 +31,7 @@ import {
   type FormEvent,
 } from 'react'
 import { Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
@@ -38,8 +39,10 @@ import { RevealSection } from '../components/RevealSection.tsx'
 import { EmptyState, ErrorState } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
-import { useDeleteSong, useSongs, useSongStats, useUpdateSong } from '../hooks/useSongs.ts'
+import { songKeys, useDeleteSong, useSongs, useSongStats, useUpdateSong } from '../hooks/useSongs.ts'
 import { useUploads } from '../hooks/useUploads.ts'
+import { getAdminSession, loginAdmin, logoutAdmin } from '../services/apiSongService.ts'
+import { isMockMode } from '../services/songService.ts'
 import '../styles/admin.css'
 import type { Song } from '../types/song.ts'
 import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
@@ -92,7 +95,97 @@ function useObjectPreview(file: File | null): string | null {
   return file && preview?.file === file ? preview.url : null
 }
 
-export default function AdminPage() {
+function AdminLoginScreen({
+  configured,
+  onSignedIn,
+}: {
+  configured: boolean
+  onSignedIn: () => void
+}) {
+  const passwordId = useId()
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (password.trim().length === 0) {
+      setLoginError('Enter your admin password.')
+      return
+    }
+    setLoginError(null)
+    setIsSubmitting(true)
+    try {
+      await loginAdmin(password)
+      setPassword('')
+      onSignedIn()
+    } catch (err: unknown) {
+      setLoginError(err instanceof Error ? err.message : 'Could not sign in.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="admin-page" aria-labelledby="admin-login-heading">
+      <div className="page-header">
+        <div>
+          <h1 id="admin-login-heading">Admin</h1>
+          <p className="page-header__subtitle">Sign in to upload and manage your songs.</p>
+        </div>
+      </div>
+
+      {!configured ? (
+        <div className="admin-notice" role="alert">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span>
+            Admin login secrets (`ADMIN_PASSWORD` and `SESSION_SECRET`) are not configured yet on
+            this Worker.
+          </span>
+        </div>
+      ) : null}
+
+      <form className="admin-login-card" onSubmit={(e) => void handleLogin(e)} noValidate>
+        <div className="field">
+          <label htmlFor={passwordId} className="field__label">
+            Password
+          </label>
+          <input
+            id={passwordId}
+            type="password"
+            className="input"
+            autoComplete="current-password"
+            value={password}
+            disabled={isSubmitting || !configured}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              if (loginError) {
+                setLoginError(null)
+              }
+            }}
+            aria-invalid={loginError ? 'true' : undefined}
+          />
+          {loginError ? (
+            <p className="field__error" role="alert">
+              {loginError}
+            </p>
+          ) : null}
+        </div>
+
+        <button
+          type="submit"
+          className="btn btn--primary"
+          disabled={isSubmitting || !configured}
+        >
+          <Lock size={15} aria-hidden="true" />
+          <span>{isSubmitting ? 'Signing in…' : 'Sign in'}</span>
+        </button>
+      </form>
+    </section>
+  )
+}
+
+function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const audioInputId = useId()
   const titleInputId = useId()
   const descInputId = useId()
@@ -314,15 +407,23 @@ export default function AdminPage() {
             Upload WAV or FLAC files, edit details, hide drafts, or remove songs.
           </p>
         </div>
+        {onLogout ? (
+          <button type="button" className="btn" onClick={onLogout}>
+            <LogOut size={15} aria-hidden="true" />
+            <span>Log out</span>
+          </button>
+        ) : null}
       </div>
 
-      <div className="admin-notice" role="note">
-        <ShieldAlert size={16} aria-hidden="true" />
-        <span>
-          Preview mode only: this page has no login and is not secured until the backend exists.
-          Changes stay in this browser session.
-        </span>
-      </div>
+      {isMockMode ? (
+        <div className="admin-notice" role="note">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span>
+            Mock mode (`VITE_USE_MOCK=true`): this preview has no login and changes stay in this
+            browser session.
+          </span>
+        </div>
+      ) : null}
 
       <section className="admin-section" aria-labelledby="upload-heading">
         <div className="admin-section__head">
@@ -923,7 +1024,9 @@ export default function AdminPage() {
         title="Delete song?"
         description={
           pendingDelete
-            ? `This removes "${pendingDelete.title}" from this session. You cannot undo this action.`
+            ? isMockMode
+              ? `This removes "${pendingDelete.title}" from this session. You cannot undo this action.`
+              : `This permanently deletes "${pendingDelete.title}" and its stored audio and cover files. You cannot undo this action.`
             : ''
         }
         confirmLabel="Delete song"
@@ -932,5 +1035,71 @@ export default function AdminPage() {
         onCancel={() => setPendingDelete(null)}
       />
     </section>
+  )
+}
+
+export default function AdminPage() {
+  const queryClient = useQueryClient()
+  const [authState, setAuthState] = useState<'checking' | 'signed-out' | 'authenticated'>(
+    isMockMode ? 'authenticated' : 'checking',
+  )
+  const [configured, setConfigured] = useState(true)
+
+  useEffect(() => {
+    if (isMockMode) {
+      return
+    }
+    let cancelled = false
+    void getAdminSession().then((status) => {
+      if (cancelled) {
+        return
+      }
+      setConfigured(status.configured)
+      setAuthState(status.authenticated ? 'authenticated' : 'signed-out')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (isMockMode) {
+    return <AdminDashboard />
+  }
+
+  if (authState === 'checking') {
+    return (
+      <section className="admin-page" aria-labelledby="admin-loading-heading">
+        <div className="page-header">
+          <div>
+            <h1 id="admin-loading-heading">Admin</h1>
+            <p className="page-header__subtitle">Checking session…</p>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  if (authState !== 'authenticated') {
+    return (
+      <AdminLoginScreen
+        configured={configured}
+        onSignedIn={() => {
+          setAuthState('authenticated')
+          void queryClient.invalidateQueries({ queryKey: songKeys.all })
+        }}
+      />
+    )
+  }
+
+  return (
+    <AdminDashboard
+      onLogout={() => {
+        void logoutAdmin().finally(() => {
+          setAuthState('signed-out')
+          queryClient.removeQueries({ queryKey: songKeys.list(true) })
+          void queryClient.invalidateQueries({ queryKey: songKeys.all })
+        })
+      }}
+    />
   )
 }

@@ -91,6 +91,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Admin login gate */
+.admin-login-card {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--glass-border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.admin-login-card .field {
+  width: 100%;
+}
+
 /* Upload form */
 .upload-form {
   display: grid;

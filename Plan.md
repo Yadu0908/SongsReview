@@ -39,7 +39,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - [x] Admin page (`/admin`): drag-and-drop/picker upload (WAV/FLAC), edit, delete (with confirmation), hide and copy link
 - [x] Bottom-right multi-upload popup with progress, cancel, retry, success state and minimise
 - [x] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
-- [ ] Admin login (Phase 2)
+- [x] Admin login (Phase 2)
 - [ ] WhatsApp link preview with title and cover (Phase 2)
 
 ### V2
@@ -96,15 +96,19 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Added local-only `scripts/seed-local.mjs` (reads `.dev.vars` at runtime without printing values, uploads a generated 4s WAV + PNG cover under `seed/`, and inserts 3 test songs / 4 versions into local D1 only).
 - [ ] Still pending for later steps: D1 listen stats table/endpoints (admin-only, anonymous listener ID, server-side play/full-listen validation).
 
-#### [ ] Step 3: Admin login and upload
+#### [x] Step 3: Admin login and upload
 
-```
-Read Plan.md. Do Phase 2, Step 3 only:
-- /admin login with a password from a secret, using a signed HttpOnly cookie. Rate limit wrong attempts.
-- Upload files directly to the private Backblaze B2 bucket with S3-compatible presigned URLs. Validate type and size.
-- Presigned URLs need B2 application key credentials (B2_ENDPOINT, B2_BUCKET, B2_KEY_ID, B2_APP_KEY) and bucket CORS rules, so tell me exactly what to set up.
-- Protect every admin API route on the Worker (upload, edit, hide, delete).
-```
+- [x] Added D1 migration `migrations/0002_admin.sql` (`songs.cover_size_bytes`, `login_attempts`, `pending_uploads`) and updated `.dev.vars.example` with empty `ADMIN_PASSWORD=` and `SESSION_SECRET=` keys.
+- [x] Implemented `worker/auth.ts` with constant-time HMAC-SHA256 password verification, HMAC-signed `HttpOnly; Secure; SameSite=Strict; Path=/` session cookie (24h expiry), D1-backed login rate limiting (`5` wrong attempts per 15 minutes → `429` with `Retry-After`), and `Origin` / `Sec-Fetch-Site` enforcement on `/api/admin/*`.
+- [x] Implemented zero-buffer streaming uploads through the Worker to private Backblaze B2 (`FixedLengthStream` + `TransformStream` byte ceiling + `aws4fetch` `UNSIGNED-PAYLOAD`):
+  - `POST /api/admin/uploads` validates metadata, WAV/FLAC type, `<= 95 MB` audio, `<= 5 MB` cover (`JPEG/PNG/WebP/AVIF/GIF`), and `<= 9 GB` total storage (`SUM(versions.size_bytes) + SUM(songs.cover_size_bytes) + active pending uploads`).
+  - `PUT /api/admin/uploads/:id/audio` & `/cover` stream raw bodies straight to B2 without buffering in Worker memory.
+  - `POST /api/admin/uploads/:id/complete` saves `songs` + `versions` (`version_number = 1`) atomically; `DELETE /api/admin/uploads/:id` cleans up partial uploads on cancel/abort.
+  - `GET /api/admin/songs` & `GET /api/admin/songs/:id` return hidden songs only with a verified admin session; authenticated admins can also preview hidden audio/cover.
+  - `PATCH /api/admin/songs/:id`, `PUT /api/admin/songs/:id/cover`, and `DELETE /api/admin/songs/:id` handle edit, hide, download toggle, cover replacement, and full D1 + B2 deletion.
+- [x] Switched `src/services/songService.ts` default to `apiSongService` (mock kept behind `VITE_USE_MOCK=true`), wired `XMLHttpRequest` real upload progress/cancel/retry into the existing upload popup, synced client limits in `src/utils/format.ts`, and added the `/admin` login gate + Logout button in `src/pages/AdminPage.tsx`.
+- [x] Added `scripts/cleanup-seed.mjs` to remove `seed/` B2 files and `seed-demo-*` local D1 rows without printing `.dev.vars`.
+- Workers Free plan notes: `100 MB` zone body limit leaves `~5 MB` headroom for `95 MB` raw uploads (no `formData`/multipart buffering), streaming keeps memory low under `128 MB`, and `Secure` cookies require `https://` in production or `http://localhost` / `127.0.0.1` locally (plain HTTP LAN IPs drop `Secure` cookies).
 
 #### [ ] Step 4: WhatsApp preview and deploy
 

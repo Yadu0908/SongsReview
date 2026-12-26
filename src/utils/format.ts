@@ -5,7 +5,15 @@ const FLAC_EXTENSIONS = ['.flac']
 const WAV_MIMES = new Set(['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'])
 const FLAC_MIMES = new Set(['audio/flac', 'audio/x-flac'])
 
-const MAX_COVER_BYTES = 10 * 1024 * 1024
+const MAX_AUDIO_BYTES = 95 * 1024 * 1024
+const MAX_COVER_BYTES = 5 * 1024 * 1024
+const ALLOWED_COVER_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+])
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function formatDuration(seconds: number): string {
@@ -93,6 +101,9 @@ export function validateAudioFile(file: File | null): string | null {
   if (file.size === 0) {
     return 'The selected audio file is empty.'
   }
+  if (file.size > MAX_AUDIO_BYTES) {
+    return 'Audio file must be 95 MB or smaller.'
+  }
   return null
 }
 
@@ -109,11 +120,20 @@ export function validateCoverFile(file: File | null): string | null {
   if (!file) {
     return null
   }
-  if (!file.type.startsWith('image/')) {
-    return 'Cover must be an image file (PNG, JPG, WebP, etc.).'
+  const mime = file.type.split(';')[0]?.trim().toLowerCase() ?? ''
+  const lower = file.name.toLowerCase()
+  const hasAllowedExt =
+    lower.endsWith('.jpg') ||
+    lower.endsWith('.jpeg') ||
+    lower.endsWith('.png') ||
+    lower.endsWith('.webp') ||
+    lower.endsWith('.avif') ||
+    lower.endsWith('.gif')
+  if (!ALLOWED_COVER_MIMES.has(mime) && !hasAllowedExt) {
+    return 'Cover must be JPEG, PNG, WebP, AVIF, or GIF.'
   }
   if (file.size > MAX_COVER_BYTES) {
-    return 'Cover image must be 10 MB or smaller.'
+    return 'Cover image must be 5 MB or smaller.'
   }
   return null
 }
