@@ -136,7 +136,11 @@ export const mockSongService = {
     const includeHidden = options?.includeHidden ?? false
     return songsStore
       .filter((song) => includeHidden || !song.hidden)
-      .map((song) => ({ ...song }))
+      .map((song) => {
+        const copy: Song = { ...song }
+        delete copy.lyrics
+        return copy
+      })
   },
 
   async get(id: string, options?: GetSongOptions): Promise<Song | null> {
@@ -151,7 +155,7 @@ export const mockSongService = {
     if (found.hidden && !includeHidden) {
       return null
     }
-    return { ...found }
+    return { ...found, lyrics: found.lyrics ?? '' }
   },
 
   async upload(input: UploadSongInput, options?: UploadRequestOptions): Promise<Song> {
@@ -177,6 +181,7 @@ export const mockSongService = {
       id,
       title: input.title.trim(),
       description: input.description.trim(),
+      lyrics: input.lyrics !== undefined ? input.lyrics.replace(/\r\n?/g, '\n').trim() : '',
       coverUrl,
       hasCustomCover,
       audioUrl,
@@ -221,6 +226,10 @@ export const mockSongService = {
       title: input.title !== undefined ? input.title.trim() : existing.title,
       description:
         input.description !== undefined ? input.description.trim() : existing.description,
+      lyrics:
+        input.lyrics !== undefined
+          ? input.lyrics.replace(/\r\n?/g, '\n').trim()
+          : (existing.lyrics ?? ''),
       hidden: input.hidden !== undefined ? input.hidden : existing.hidden,
       allowDownload:
         input.allowDownload !== undefined ? input.allowDownload : existing.allowDownload,

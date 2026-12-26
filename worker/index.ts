@@ -22,6 +22,8 @@ const MAX_TOTAL_STORAGE_BYTES = 9_000_000_000
 const PENDING_UPLOAD_TTL_MS = 60 * 60 * 1000
 const MAX_TITLE_LENGTH = 120
 const MAX_DESCRIPTION_LENGTH = 2000
+const MAX_LYRICS_LENGTH = 10_000
+const MAX_SONG_BODY_BYTES = 131_072
 const STATS_HOUR_WINDOW_MS = 60 * 60 * 1000
 const STATS_MAX_EVENTS_PER_HOUR = 30
 const PUBLIC_SITE_ORIGIN = 'https://songreviewweb.tabahi.workers.dev'
@@ -33,6 +35,7 @@ interface SongRow {
   id: string
   title: string
   description: string
+  lyrics?: string
   cover_key: string | null
   cover_size_bytes: number
   hidden: number
@@ -50,6 +53,7 @@ interface PendingUploadRow {
   id: string
   title: string
   description: string
+  lyrics: string
   allow_download: number
   audio_key: string
   audio_format: AudioFormat
@@ -79,6 +83,7 @@ interface SongDto {
   versionNumber: number
   versionNotes: string
   hidden?: boolean
+  lyrics?: string
 }
 
 interface HealthPayload {
@@ -87,11 +92,38 @@ interface HealthPayload {
   storage: boolean
 }
 
-const SONG_SELECT = `
+const SONG_LIST_SELECT = `
   SELECT
     s.id,
     s.title,
     s.description,
+    s.cover_key,
+    s.cover_size_bytes,
+    s.hidden,
+    s.allow_download,
+    s.created_at,
+    v.version_number,
+    v.audio_key,
+    v.format,
+    v.size_bytes,
+    v.duration,
+    v.notes
+  FROM songs s
+  INNER JOIN versions v
+    ON v.song_id = s.id
+   AND v.version_number = (
+     SELECT MAX(v2.version_number)
+     FROM versions v2
+     WHERE v2.song_id = s.id
+   )
+`
+
+const SONG_DETAIL_SELECT = `
+  SELECT
+    s.id,
+    s.title,
+    s.description,
+    s.lyrics,
     s.cover_key,
     s.cover_size_bytes,
     s.hidden,
@@ -177,7 +209,21 @@ function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
   })
 }
 
-function toSongDto(row: SongRow, includeHiddenField: boolean): SongDto {
+function parseLyricsField(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: '' }
+  }
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'Lyrics must be plain text.' }
+  }
+  const normalized = raw.replace(/\r\n?/g, '\n').trim()
+  if (normalized.length > MAX_LYRICS_LENGTH) {
+    return { ok: false, error: 'Lyrics must be 10,000 characters or fewer.' }
+  }
+  return { ok: true, value: normalized }
+}
+
+function toSongDto(row: SongRow, includeHiddenField: boolean, includeLyrics = false): SongDto {
   const encodedId = encodeURIComponent(row.id)
   const coverVersion = getCoverVersion(row)
   const audioVersion = getAudioVersion(row)
@@ -199,6 +245,9 @@ function toSongDto(row: SongRow, includeHiddenField: boolean): SongDto {
   }
   if (includeHiddenField) {
     dto.hidden = row.hidden === 1
+  }
+  if (includeLyrics) {
+    dto.lyrics = typeof row.lyrics === 'string' ? row.lyrics : ''
   }
   return dto
 }
@@ -354,7 +403,7 @@ async function getCurrentStorageUsageBytes(env: WorkerEnv): Promise<number> {
 
 async function querySongs(env: WorkerEnv, includeHidden: boolean): Promise<SongRow[]> {
   const where = includeHidden ? '' : 'WHERE s.hidden = 0'
-  const result = await env.DB.prepare(`${SONG_SELECT} ${where} ORDER BY s.created_at DESC`).all<SongRow>()
+  const result = await env.DB.prepare(`${SONG_LIST_SELECT} ${where} ORDER BY s.created_at DESC`).all<SongRow>()
   return result.results
 }
 
@@ -362,9 +411,11 @@ async function querySongById(
   env: WorkerEnv,
   id: string,
   includeHidden: boolean,
+  includeLyrics = false,
 ): Promise<SongRow | null> {
+  const select = includeLyrics ? SONG_DETAIL_SELECT : SONG_LIST_SELECT
   const where = includeHidden ? 'WHERE s.id = ?' : 'WHERE s.id = ? AND s.hidden = 0'
-  const row = await env.DB.prepare(`${SONG_SELECT} ${where} LIMIT 1`).bind(id).first<SongRow>()
+  const row = await env.DB.prepare(`${select} ${where} LIMIT 1`).bind(id).first<SongRow>()
   return row ?? null
 }
 
@@ -532,12 +583,12 @@ async function handleGetSong(
     return jsonResponse({ error: 'Not found' }, 404)
   }
   try {
-    const row = await querySongById(env, id, isAdminRoute)
+    const row = await querySongById(env, id, isAdminRoute, true)
     if (!row) {
       return jsonResponse({ error: 'Not found' }, 404)
     }
     return jsonResponse(
-      toSongDto(row, isAdminRoute),
+      toSongDto(row, isAdminRoute, true),
       200,
       isAdminRoute ? 'no-store' : 'private, no-cache',
     )
@@ -862,13 +913,14 @@ async function handleDownloadSong(request: Request, env: WorkerEnv, rawId: strin
 }
 
 async function handleCreateUpload(request: Request, env: WorkerEnv): Promise<Response> {
-  const body = await readJsonBody(request, 16_384)
+  const body = await readJsonBody(request, MAX_SONG_BODY_BYTES)
   if (!body) {
     return jsonResponse({ error: 'Invalid upload request.' }, 400)
   }
 
   const title = typeof body.title === 'string' ? body.title.trim() : ''
   const description = typeof body.description === 'string' ? body.description.trim() : ''
+  const parsedLyrics = parseLyricsField(body.lyrics)
   const allowDownload = typeof body.allowDownload === 'boolean' ? body.allowDownload : true
   const audioFormat = body.audioFormat === 'WAV' || body.audioFormat === 'FLAC' ? body.audioFormat : null
   const audioSizeBytes =
@@ -888,6 +940,9 @@ async function handleCreateUpload(request: Request, env: WorkerEnv): Promise<Res
   }
   if (description.length > MAX_DESCRIPTION_LENGTH) {
     return jsonResponse({ error: 'Description is too long.' }, 400)
+  }
+  if (!parsedLyrics.ok) {
+    return jsonResponse({ error: parsedLyrics.error }, 400)
   }
   if (!audioFormat) {
     return jsonResponse({ error: 'Only WAV and FLAC files are allowed.' }, 400)
@@ -936,16 +991,17 @@ async function handleCreateUpload(request: Request, env: WorkerEnv): Promise<Res
 
     await env.DB.prepare(
       `INSERT INTO pending_uploads (
-         id, title, description, allow_download,
+         id, title, description, lyrics, allow_download,
          audio_key, audio_format, audio_size_bytes, duration, audio_uploaded,
          cover_key, cover_size_bytes, cover_content_type, cover_uploaded,
          created_at, expires_at_ms
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?)`,
     )
       .bind(
         uploadId,
         title,
         description,
+        parsedLyrics.value,
         allowDownload ? 1 : 0,
         audioKey,
         audioFormat,
@@ -1108,12 +1164,13 @@ async function handleCompleteUpload(env: WorkerEnv, rawId: string): Promise<Resp
   try {
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO songs (id, title, description, cover_key, cover_size_bytes, hidden, allow_download, created_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
+        `INSERT INTO songs (id, title, description, lyrics, cover_key, cover_size_bytes, hidden, allow_download, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       ).bind(
         pending.id,
         pending.title,
         pending.description,
+        pending.lyrics,
         pending.cover_key,
         pending.cover_key ? pending.cover_size_bytes : 0,
         pending.allow_download,
@@ -1134,11 +1191,11 @@ async function handleCompleteUpload(env: WorkerEnv, rawId: string): Promise<Resp
       env.DB.prepare('DELETE FROM pending_uploads WHERE id = ?').bind(pending.id),
     ])
 
-    const created = await querySongById(env, pending.id, true)
+    const created = await querySongById(env, pending.id, true, true)
     if (!created) {
       return jsonResponse({ error: 'Song saved but could not be loaded.' }, 500)
     }
-    return jsonResponse(toSongDto(created, true), 201)
+    return jsonResponse(toSongDto(created, true, true), 201)
   } catch {
     return jsonResponse({ error: 'Could not finalize song upload.' }, 500)
   }
@@ -1176,14 +1233,14 @@ async function handleUpdateSong(
   if (!id) {
     return jsonResponse({ error: 'Not found' }, 404)
   }
-  const body = await readJsonBody(request, 16_384)
+  const body = await readJsonBody(request, MAX_SONG_BODY_BYTES)
   if (!body) {
     return jsonResponse({ error: 'Invalid update request.' }, 400)
   }
 
   let existing: SongRow | null
   try {
-    existing = await querySongById(env, id, true)
+    existing = await querySongById(env, id, true, true)
   } catch {
     return jsonResponse({ error: 'Could not load song.' }, 500)
   }
@@ -1211,6 +1268,15 @@ async function handleUpdateSong(
     return jsonResponse({ error: 'Description is too long.' }, 400)
   }
 
+  let nextLyrics = existing.lyrics ?? ''
+  if (body.lyrics !== undefined) {
+    const parsedLyrics = parseLyricsField(body.lyrics)
+    if (!parsedLyrics.ok) {
+      return jsonResponse({ error: parsedLyrics.error }, 400)
+    }
+    nextLyrics = parsedLyrics.value
+  }
+
   const nextHidden =
     typeof body.hidden === 'boolean' ? (body.hidden ? 1 : 0) : existing.hidden
   const nextAllowDownload =
@@ -1227,21 +1293,30 @@ async function handleUpdateSong(
   try {
     await env.DB.prepare(
       `UPDATE songs
-       SET title = ?, description = ?, hidden = ?, allow_download = ?, cover_key = ?, cover_size_bytes = ?
+       SET title = ?, description = ?, lyrics = ?, hidden = ?, allow_download = ?, cover_key = ?, cover_size_bytes = ?
        WHERE id = ?`,
     )
-      .bind(nextTitle, nextDescription, nextHidden, nextAllowDownload, nextCoverKey, nextCoverSize, id)
+      .bind(
+        nextTitle,
+        nextDescription,
+        nextLyrics,
+        nextHidden,
+        nextAllowDownload,
+        nextCoverKey,
+        nextCoverSize,
+        id,
+      )
       .run()
 
     if (removeCover && existing.cover_key) {
       await deleteB2Object(env, existing.cover_key).catch(() => false)
     }
 
-    const updated = await querySongById(env, id, true)
+    const updated = await querySongById(env, id, true, true)
     if (!updated) {
       return jsonResponse({ error: 'Not found' }, 404)
     }
-    return jsonResponse(toSongDto(updated, true), 200)
+    return jsonResponse(toSongDto(updated, true, true), 200)
   } catch {
     return jsonResponse({ error: 'Could not update song.' }, 500)
   }

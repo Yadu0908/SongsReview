@@ -1,4 +1,5 @@
 import {
+  AlignLeft,
   Check,
   ChevronDown,
   Download,
@@ -22,6 +23,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { Link } from 'react-router-dom'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer, usePlayerTime } from '../hooks/usePlayer.ts'
+import { useSong } from '../hooks/useSongs.ts'
 import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
@@ -84,6 +86,15 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
   const pushedHistoryRef = useRef(false)
   const dragControls = useDragControls()
   const isMobile = useIsMobileViewport()
+  const { data: detailSong } = useSong(open && currentSong ? currentSong.id : undefined, false)
+  const [desktopTab, setDesktopTab] = useState<'lyrics' | 'queue'>('lyrics')
+  const [showMobileLyrics, setShowMobileLyrics] = useState(false)
+
+  const lyrics =
+    currentSong && detailSong?.id === currentSong.id ? (detailSong.lyrics?.trim() ?? '') : ''
+  const hasLyrics = lyrics.length > 0
+  const activeDesktopTab = hasLyrics ? desktopTab : 'queue'
+  const mobileLyricsOpen = isMobile && hasLyrics && showMobileLyrics
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -283,20 +294,36 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
               </div>
             </header>
 
-            <div className="exp-player__grid">
+            <div className={hasLyrics ? 'exp-player__grid has-lyrics' : 'exp-player__grid'}>
               <div className="exp-player__stage">
-                <div className="exp-player__art-wrap" onPointerDown={handleDragZonePointerDown}>
-                  <m.img
-                    layoutId="active-song-cover"
-                    transition={COVER_LAYOUT_TRANSITION}
-                    src={currentSong.coverUrl}
-                    alt={`Cover art for ${currentSong.title}`}
-                    className="exp-player__art"
-                    decoding="sync"
-                    width={400}
-                    height={400}
-                  />
-                </div>
+                {mobileLyricsOpen ? (
+                  <div
+                    className="exp-player__mobile-lyrics"
+                    role="region"
+                    aria-label="Lyrics"
+                  >
+                    <div className="exp-player__mobile-lyrics-head">
+                      <span className="exp-player__queue-title">
+                        <AlignLeft size={15} aria-hidden="true" />
+                        <span>Lyrics</span>
+                      </span>
+                    </div>
+                    <p className="exp-player__lyrics-text">{lyrics}</p>
+                  </div>
+                ) : (
+                  <div className="exp-player__art-wrap" onPointerDown={handleDragZonePointerDown}>
+                    <m.img
+                      layoutId="active-song-cover"
+                      transition={COVER_LAYOUT_TRANSITION}
+                      src={currentSong.coverUrl}
+                      alt={`Cover art for ${currentSong.title}`}
+                      className="exp-player__art"
+                      decoding="sync"
+                      width={400}
+                      height={400}
+                    />
+                  </div>
+                )}
 
                 <div className="exp-player__info">
                   <h2 className="exp-player__title" title={currentSong.title}>
@@ -347,8 +374,25 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
                       {copyError}
                     </p>
                   ) : null}
-                  {currentSong.description ? (
+                  {currentSong.description && !mobileLyricsOpen ? (
                     <p className="exp-player__description">{currentSong.description}</p>
+                  ) : null}
+                  {isMobile && hasLyrics ? (
+                    <m.button
+                      type="button"
+                      className={
+                        mobileLyricsOpen
+                          ? 'btn btn--primary btn--sm exp-player__lyrics-toggle'
+                          : 'btn btn--sm exp-player__lyrics-toggle'
+                      }
+                      aria-pressed={mobileLyricsOpen}
+                      onClick={() => setShowMobileLyrics((prev) => !prev)}
+                      whileTap={{ scale: 0.94 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <AlignLeft size={14} aria-hidden="true" />
+                      <span>{mobileLyricsOpen ? 'Show cover' : 'Lyrics'}</span>
+                    </m.button>
                   ) : null}
                 </div>
 
@@ -469,18 +513,59 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
                 </div>
               </div>
 
-              <aside className="exp-player__queue" aria-label="Up next">
-                <div className="exp-player__queue-head">
-                  <span className="exp-player__queue-title">
-                    <ListMusic size={16} aria-hidden="true" />
-                    <span>Up next</span>
-                  </span>
-                  <span className="exp-player__queue-count num">
-                    {upNext.length} {upNext.length === 1 ? 'track' : 'tracks'}
-                  </span>
-                </div>
+              <aside
+                className="exp-player__queue"
+                aria-label={!isMobile && activeDesktopTab === 'lyrics' ? 'Lyrics' : 'Up next'}
+              >
+                {!isMobile && hasLyrics ? (
+                  <div className="exp-player__panel-tabs" role="tablist" aria-label="Track panels">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeDesktopTab === 'lyrics'}
+                      className={
+                        activeDesktopTab === 'lyrics'
+                          ? 'exp-player__panel-tab is-active'
+                          : 'exp-player__panel-tab'
+                      }
+                      onClick={() => setDesktopTab('lyrics')}
+                    >
+                      <AlignLeft size={15} aria-hidden="true" />
+                      <span>Lyrics</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeDesktopTab === 'queue'}
+                      className={
+                        activeDesktopTab === 'queue'
+                          ? 'exp-player__panel-tab is-active'
+                          : 'exp-player__panel-tab'
+                      }
+                      onClick={() => setDesktopTab('queue')}
+                    >
+                      <ListMusic size={15} aria-hidden="true" />
+                      <span>Up next</span>
+                      <span className="exp-player__queue-count num">{upNext.length}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="exp-player__queue-head">
+                    <span className="exp-player__queue-title">
+                      <ListMusic size={16} aria-hidden="true" />
+                      <span>Up next</span>
+                    </span>
+                    <span className="exp-player__queue-count num">
+                      {upNext.length} {upNext.length === 1 ? 'track' : 'tracks'}
+                    </span>
+                  </div>
+                )}
 
-                {upNext.length === 0 ? (
+                {!isMobile && activeDesktopTab === 'lyrics' ? (
+                  <div className="exp-player__lyrics-body" role="tabpanel" aria-label="Lyrics">
+                    <p className="exp-player__lyrics-text">{lyrics}</p>
+                  </div>
+                ) : upNext.length === 0 ? (
                   <p className="exp-player__queue-empty">
                     No other tracks queued right now.
                   </p>

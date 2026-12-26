@@ -245,6 +245,32 @@
   gap: var(--space-md);
 }
 
+.upload-form__full {
+  grid-column: 1 / -1;
+}
+
+.field__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.admin-lyrics-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.textarea--lyrics {
+  font-family: var(--font-body), "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  resize: vertical;
+  min-height: 132px;
+}
+
 .upload-form__footer {
   grid-column: 1 / -1;
   display: flex;

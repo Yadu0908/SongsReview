@@ -7,6 +7,7 @@ const FLAC_MIMES = new Set(['audio/flac', 'audio/x-flac'])
 
 const MAX_AUDIO_BYTES = 95 * 1024 * 1024
 const MAX_COVER_BYTES = 5 * 1024 * 1024
+export const MAX_LYRICS_LENGTH = 10_000
 const ALLOWED_COVER_MIMES = new Set([
   'image/jpeg',
   'image/png',
@@ -77,6 +78,17 @@ export function validateSongName(value: string): string | null {
   }
   if (trimmed.length > 120) {
     return 'Song name must be 120 characters or fewer.'
+  }
+  return null
+}
+
+export function normalizeLyrics(value: string): string {
+  return value.replace(/\r\n?/g, '\n').trim()
+}
+
+export function validateLyrics(value: string): string | null {
+  if (normalizeLyrics(value).length > MAX_LYRICS_LENGTH) {
+    return 'Lyrics must be 10,000 characters or fewer.'
   }
   return null
 }

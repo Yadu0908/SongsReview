@@ -955,19 +955,109 @@
   text-align: right;
 }
 
-/* Up next queue panel */
+/* Up next / Lyrics side panel */
 .exp-player__queue {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
   padding: var(--space-md);
   max-height: 70svh;
+  min-height: 0;
+  overflow: hidden;
   border: var(--rule-hair) solid var(--glass-border-strong);
   border-radius: var(--radius-panel);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur-soft);
   -webkit-backdrop-filter: var(--glass-blur-soft);
   box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.exp-player__panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xs);
+  padding: var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
+  flex-shrink: 0;
+}
+
+.exp-player__panel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: var(--radius-part);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.exp-player__panel-tab:hover {
+  color: var(--color-ink);
+}
+
+.exp-player__panel-tab.is-active {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.exp-player__panel-tab.is-active .exp-player__queue-count {
+  color: var(--color-accent-ink);
+  opacity: 0.78;
+}
+
+.exp-player__lyrics-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-xs) var(--space-xs) var(--space-md) 0;
+}
+
+.exp-player__lyrics-text {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-body), "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
+  font-size: var(--text-md);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.exp-player__lyrics-toggle {
+  margin-top: var(--space-xs);
+}
+
+.exp-player__mobile-lyrics {
+  width: 100%;
+  height: clamp(210px, 38dvh, 340px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--glass-border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-highlight), var(--shadow-card);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.exp-player__mobile-lyrics-head {
+  padding-bottom: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  flex-shrink: 0;
 }
 
 .exp-player__queue-head {
@@ -1085,6 +1175,7 @@
 
   .exp-player__queue {
     max-height: none;
+    overflow: visible;
   }
 }
 

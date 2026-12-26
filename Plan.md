@@ -41,6 +41,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - [x] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
 - [x] Admin login (Phase 2)
 - [x] WhatsApp link preview with title and cover (Phase 2)
+- [x] Optional static lyrics (D1 `0004_lyrics.sql`, plain text up to 10,000 chars, Devanagari & Roman, detail-only)
 
 ### V2
 
@@ -136,6 +137,13 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Updated `worker/index.ts` to rewrite `/song/:id` (with or without `?view=player`) via `HTMLRewriter` with escaped `title`, `description`, `og:*`, and `twitter:*` tags (`music.song`, absolute versioned cover URL or `og-default.jpg`, and canonical page URL preserving `?view=player`).
 - [x] Hidden, deleted, missing, or invalid song IDs always return unmodified `index.html` with generic site tags only (no admin bypass, no leaked song details).
 - Live site URL: `https://songreviewweb.tabahi.workers.dev` (do not push or deploy automatically).
+
+#### [x] Step 6: Optional static lyrics
+
+- [x] Added D1 migration `migrations/0004_lyrics.sql` adding `lyrics TEXT NOT NULL DEFAULT ''` to `songs` and `pending_uploads` (server validates plain text, normalizes line endings, max `10,000` chars; `readJsonBody` raised to `128 KB` on upload/update so 10,000 Devanagari UTF-8 chars fit).
+- [x] Split `SONG_LIST_SELECT` (omits `s.lyrics`) and `SONG_DETAIL_SELECT` (includes `s.lyrics`) in `worker/index.ts` so neither public nor admin songs lists ever load or return `lyrics`; hidden or deleted songs return `404` on public endpoints and never expose lyrics.
+- [x] Added optional lyrics textarea with character counter (`10,000` max) to both the Admin upload form and the edit panel (fetched on demand per song when editing, with a `Clear lyrics` button and load-error safeguard so existing lyrics are never accidentally wiped).
+- [x] Rendered plain-text lyrics (`white-space: pre-wrap`, Devanagari font fallback stack, `line-height: 1.75`, no HTML) under the details card on `/song/:id`, and in the expanded player (wide screens: scrollable side panel with `Lyrics` / `Up next` tabs; phones: `Lyrics` toggle button replacing the cover slot so playback controls stay visible). Hidden completely when a song has no lyrics.
 
 ## Run locally
 

@@ -14,6 +14,8 @@ export interface Song {
   uploadedAt: string
   hidden: boolean
   allowDownload: boolean
+  /** Only populated on single-song detail responses, never on songs lists. */
+  lyrics?: string
 }
 
 export interface ListSongsOptions {
@@ -36,6 +38,7 @@ export interface GetSongOptions {
 export interface UploadSongInput {
   title: string
   description: string
+  lyrics?: string
   audioFile: File
   coverFile: File | null
   allowDownload?: boolean
@@ -50,6 +53,7 @@ export interface UpdateSongInput {
   id: string
   title?: string
   description?: string
+  lyrics?: string
   hidden?: boolean
   allowDownload?: boolean
   coverFile?: File | null
@@ -62,6 +66,7 @@ export interface UploadJob {
   id: string
   title: string
   description: string
+  lyrics: string
   fileName: string
   fileSizeBytes: number
   audioFile: File

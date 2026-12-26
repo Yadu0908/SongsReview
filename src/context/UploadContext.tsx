@@ -36,6 +36,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
           {
             title: job.title,
             description: job.description,
+            lyrics: job.lyrics,
             audioFile: job.audioFile,
             coverFile: job.coverFile,
             allowDownload: job.allowDownload,
@@ -93,6 +94,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         id: createJobId(),
         title: input.title.trim(),
         description: input.description.trim(),
+        lyrics: input.lyrics !== undefined ? input.lyrics.replace(/\r\n?/g, '\n').trim() : '',
         fileName: input.audioFile.name,
         fileSizeBytes: input.audioFile.size,
         audioFile: input.audioFile,

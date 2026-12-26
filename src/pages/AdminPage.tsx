@@ -48,23 +48,27 @@ import {
   loginAdmin,
   logoutAdmin,
 } from '../services/apiSongService.ts'
-import { isMockMode } from '../services/songService.ts'
+import { isMockMode, songService } from '../services/songService.ts'
 import '../styles/admin.css'
 import type { Song } from '../types/song.ts'
 import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import {
+  MAX_LYRICS_LENGTH,
   formatDuration,
   formatFileSize,
   formatUploadDate,
   nameFromFileName,
+  normalizeLyrics,
   validateAudioFile,
   validateCoverFile,
+  validateLyrics,
   validateSongName,
 } from '../utils/format.ts'
 
 interface FormErrors {
   audio?: string
   title?: string
+  lyrics?: string
   cover?: string
 }
 
@@ -72,6 +76,11 @@ interface EditState {
   songId: string
   title: string
   description: string
+  lyrics: string
+  lyricsLoaded: boolean
+  lyricsLoading: boolean
+  lyricsLoadError: string | null
+  lyricsError: string | null
   coverFile: File | null
   removeCover: boolean
   titleError: string | null
@@ -322,11 +331,13 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const audioInputId = useId()
   const titleInputId = useId()
   const descInputId = useId()
+  const lyricsInputId = useId()
   const coverInputId = useId()
 
   const audioInputRef = useRef<HTMLInputElement | null>(null)
   const coverInputRef = useRef<HTMLInputElement | null>(null)
   const editCoverInputRef = useRef<HTMLInputElement | null>(null)
+  const editingSongIdRef = useRef<string | null>(null)
 
   // Mock-only flag: real API must derive visibility from server admin session.
   const { data: songs, isLoading, isError, error, refetch } = useSongs(true)
@@ -342,6 +353,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const [title, setTitle] = useState('')
   const [titleEdited, setTitleEdited] = useState(false)
   const [description, setDescription] = useState('')
+  const [lyrics, setLyrics] = useState('')
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [allowDownload, setAllowDownload] = useState(true)
   const [isDragging, setIsDragging] = useState(false)
@@ -409,10 +421,11 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
     const nextErrors: FormErrors = {
       audio: validateAudioFile(audioFile) ?? undefined,
       title: validateSongName(title) ?? undefined,
+      lyrics: validateLyrics(lyrics) ?? undefined,
       cover: validateCoverFile(coverFile) ?? undefined,
     }
 
-    if (nextErrors.audio || nextErrors.title || nextErrors.cover || !audioFile) {
+    if (nextErrors.audio || nextErrors.title || nextErrors.lyrics || nextErrors.cover || !audioFile) {
       setErrors(nextErrors)
       return
     }
@@ -420,6 +433,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
     startUpload({
       title: title.trim(),
       description: description.trim(),
+      lyrics: normalizeLyrics(lyrics),
       audioFile,
       coverFile,
       allowDownload,
@@ -429,6 +443,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
     setTitle('')
     setTitleEdited(false)
     setDescription('')
+    setLyrics('')
     setCoverFile(null)
     setAllowDownload(true)
     setErrors({})
@@ -436,15 +451,54 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
 
   const openEdit = (song: Song) => {
     setActionError(null)
+    editingSongIdRef.current = song.id
     setEditing({
       songId: song.id,
       title: song.title,
       description: song.description,
+      lyrics: '',
+      lyricsLoaded: false,
+      lyricsLoading: true,
+      lyricsLoadError: null,
+      lyricsError: null,
       coverFile: null,
       removeCover: false,
       titleError: null,
       coverError: null,
     })
+    void songService
+      .get(song.id, { includeHidden: true })
+      .then((detail) => {
+        if (editingSongIdRef.current !== song.id) {
+          return
+        }
+        setEditing((prev) =>
+          prev && prev.songId === song.id
+            ? {
+                ...prev,
+                lyrics: detail?.lyrics ?? '',
+                lyricsLoaded: true,
+                lyricsLoading: false,
+                lyricsLoadError: null,
+              }
+            : prev,
+        )
+      })
+      .catch(() => {
+        if (editingSongIdRef.current !== song.id) {
+          return
+        }
+        setEditing((prev) =>
+          prev && prev.songId === song.id
+            ? {
+                ...prev,
+                lyricsLoaded: false,
+                lyricsLoading: false,
+                lyricsLoadError: 'Could not load existing lyrics. Saving keeps current lyrics.',
+              }
+            : prev,
+        )
+      })
   }
 
   const handleEditCoverChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -467,8 +521,9 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
       return
     }
     const titleError = validateSongName(editing.title)
-    if (titleError || editing.coverError) {
-      setEditing({ ...editing, titleError })
+    const lyricsError = editing.lyricsLoaded ? validateLyrics(editing.lyrics) : null
+    if (titleError || lyricsError || editing.coverError) {
+      setEditing({ ...editing, titleError, lyricsError })
       return
     }
     setActionError(null)
@@ -477,10 +532,12 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
         id: editing.songId,
         title: editing.title,
         description: editing.description,
+        ...(editing.lyricsLoaded ? { lyrics: normalizeLyrics(editing.lyrics) } : {}),
         coverFile: editing.coverFile,
         removeCover: editing.removeCover,
       })
       syncUpdatedSong(updated)
+      editingSongIdRef.current = null
       setEditing(null)
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : 'Could not update song.')
@@ -523,6 +580,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
       await deleteSongMutation.mutateAsync(targetId)
       handleDeletedSong(targetId)
       if (editing?.songId === targetId) {
+        editingSongIdRef.current = null
         setEditing(null)
       }
       setPendingDelete(null)
@@ -763,6 +821,42 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
             </div>
           </div>
 
+          <div className="field upload-form__full">
+            <div className="field__label-row">
+              <label htmlFor={lyricsInputId} className="field__label">
+                Lyrics <span className="field__optional">(optional)</span>
+              </label>
+              <span className="field__hint num">
+                {lyrics.length.toLocaleString()} / {MAX_LYRICS_LENGTH.toLocaleString()}
+              </span>
+            </div>
+            <textarea
+              id={lyricsInputId}
+              className="textarea textarea--lyrics"
+              rows={5}
+              maxLength={MAX_LYRICS_LENGTH}
+              value={lyrics}
+              onChange={(event) => {
+                setLyrics(event.target.value)
+                if (errors.lyrics) {
+                  setErrors((prev) => ({ ...prev, lyrics: undefined }))
+                }
+              }}
+              placeholder="Paste static lyrics here (Hindi or Roman). Leave empty if instrumental."
+              aria-invalid={Boolean(errors.lyrics)}
+              aria-describedby={errors.lyrics ? 'lyrics-error' : undefined}
+            />
+            {errors.lyrics ? (
+              <span id="lyrics-error" className="field__error" role="alert">
+                {errors.lyrics}
+              </span>
+            ) : (
+              <span className="field__hint">
+                Line breaks are preserved as plain text. No HTML or timestamp syncing.
+              </span>
+            )}
+          </div>
+
           <div className="upload-form__footer">
             <label className="admin-check">
               <input
@@ -977,7 +1071,14 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
                       <button
                         type="button"
                         className="icon-btn icon-btn--outlined"
-                        onClick={() => (isEditing ? setEditing(null) : openEdit(song))}
+                        onClick={() => {
+                          if (isEditing) {
+                            editingSongIdRef.current = null
+                            setEditing(null)
+                          } else {
+                            openEdit(song)
+                          }
+                        }}
                         aria-expanded={isEditing}
                         aria-label={`Edit ${song.title}`}
                         title="Edit"
@@ -1065,6 +1166,62 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
                       </div>
 
                       <div className="field">
+                        <div className="field__label-row">
+                          <label htmlFor={`edit-lyrics-${song.id}`} className="field__label">
+                            Lyrics <span className="field__optional">(optional)</span>
+                          </label>
+                          <div className="admin-lyrics-tools">
+                            {editing.lyricsLoaded && editing.lyrics.length > 0 ? (
+                              <button
+                                type="button"
+                                className="btn btn--ghost btn--sm"
+                                onClick={() =>
+                                  setEditing({ ...editing, lyrics: '', lyricsError: null })
+                                }
+                              >
+                                Clear lyrics
+                              </button>
+                            ) : null}
+                            <span className="field__hint num">
+                              {editing.lyrics.length.toLocaleString()} /{' '}
+                              {MAX_LYRICS_LENGTH.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                        <textarea
+                          id={`edit-lyrics-${song.id}`}
+                          className="textarea textarea--lyrics"
+                          rows={6}
+                          maxLength={MAX_LYRICS_LENGTH}
+                          disabled={editing.lyricsLoading || Boolean(editing.lyricsLoadError)}
+                          placeholder={
+                            editing.lyricsLoading
+                              ? 'Loading lyrics…'
+                              : 'Paste static lyrics here (Hindi or Roman). Leave empty to remove.'
+                          }
+                          value={editing.lyrics}
+                          onChange={(event) =>
+                            setEditing({
+                              ...editing,
+                              lyrics: event.target.value,
+                              lyricsError: null,
+                            })
+                          }
+                          aria-invalid={Boolean(editing.lyricsError)}
+                        />
+                        {editing.lyricsLoadError ? (
+                          <span className="field__hint" role="status">
+                            {editing.lyricsLoadError}
+                          </span>
+                        ) : null}
+                        {editing.lyricsError ? (
+                          <span className="field__error" role="alert">
+                            {editing.lyricsError}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="field">
                         <span className="field__label">
                           Cover image <span className="field__optional">(optional)</span>
                         </span>
@@ -1130,7 +1287,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
                         <button
                           type="button"
                           className="btn btn--primary btn--sm"
-                          disabled={updateSongMutation.isPending}
+                          disabled={updateSongMutation.isPending || editing.lyricsLoading}
                           onClick={() => void handleSaveEdit()}
                         >
                           {updateSongMutation.isPending ? 'Saving…' : 'Save changes'}
@@ -1139,7 +1296,10 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
                           type="button"
                           className="btn btn--sm"
                           disabled={updateSongMutation.isPending}
-                          onClick={() => setEditing(null)}
+                          onClick={() => {
+                            editingSongIdRef.current = null
+                            setEditing(null)
+                          }}
                         >
                           Cancel
                         </button>

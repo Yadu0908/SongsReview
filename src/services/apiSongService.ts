@@ -28,6 +28,7 @@ interface ApiSongPayload {
   versionNumber: number
   versionNotes: string
   hidden?: boolean
+  lyrics?: string
 }
 
 interface ApiListResponse {
@@ -55,7 +56,7 @@ function mapApiSong(dto: ApiSongPayload): Song {
   const coverUrl =
     dto.hasCustomCover && dto.coverUrl ? dto.coverUrl : generateCoverArt(dto.id, dto.title)
 
-  return {
+  const song: Song = {
     id: dto.id,
     title: dto.title,
     description: dto.description,
@@ -70,6 +71,10 @@ function mapApiSong(dto: ApiSongPayload): Song {
     hidden: dto.hidden ?? false,
     allowDownload: dto.allowDownload,
   }
+  if (typeof dto.lyrics === 'string') {
+    song.lyrics = dto.lyrics
+  }
+  return song
 }
 
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -315,6 +320,7 @@ export const apiSongService = {
       body: JSON.stringify({
         title: input.title.trim(),
         description: input.description.trim(),
+        lyrics: input.lyrics !== undefined ? input.lyrics.replace(/\r\n?/g, '\n').trim() : '',
         allowDownload: input.allowDownload ?? true,
         audioFormat,
         audioSizeBytes: input.audioFile.size,
@@ -396,6 +402,7 @@ export const apiSongService = {
       body: JSON.stringify({
         title: input.title,
         description: input.description,
+        lyrics: input.lyrics,
         hidden: input.hidden,
         allowDownload: input.allowDownload,
         removeCover: input.removeCover,

@@ -64,6 +64,7 @@ export function SongDetailPage() {
   const isCopied = song !== null && song !== undefined && copiedId === song.id
   const isCurrentSong = song !== null && song !== undefined && currentSong?.id === song.id
   const showPause = isCurrentSong && isPlaying
+  const lyrics = song?.lyrics?.trim() ?? ''
 
   return (
     <section className="detail-page" aria-label="Song details">
@@ -237,6 +238,19 @@ export function SongDetailPage() {
               </div>
             </div>
           </div>
+
+          {lyrics.length > 0 ? (
+            <RevealSection>
+              <section className="detail-lyrics" aria-labelledby="song-lyrics-heading">
+                <div className="detail-lyrics__head">
+                  <h2 id="song-lyrics-heading" className="detail-lyrics__title">
+                    Lyrics
+                  </h2>
+                </div>
+                <p className="detail-lyrics__text">{lyrics}</p>
+              </section>
+            </RevealSection>
+          ) : null}
 
           {moreSongs.length > 0 ? (
             <RevealSection>
