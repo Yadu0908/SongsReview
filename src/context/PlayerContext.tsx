@@ -3,7 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { songKeys } from '../hooks/useSongs.ts'
 import { songService } from '../services/songService.ts'
 import type { Song } from '../types/song.ts'
+import {
+  evictCachedSong,
+  isAudioSwActive,
+  subscribeAudioCacheMessages,
+  withBypassParam,
+} from '../utils/audioCache.ts'
 import { getAnonymousListenerId } from '../utils/listenerId.ts'
+import { EMPTY_BUFFER_STATE, PlayerBufferContext, type PlayerBufferState } from './playerBufferContext.ts'
 import { PlayerContext, type RepeatMode } from './playerContext.ts'
 import { PlayerTimeContext } from './playerTimeContext.ts'
 
@@ -69,6 +76,20 @@ function resolveAbsoluteUrl(src: string): string {
   }
 }
 
+function computeNativeBufferedPercent(audio: HTMLAudioElement): number {
+  if (!Number.isFinite(audio.duration) || audio.duration <= 0 || audio.buffered.length === 0) {
+    return 0
+  }
+  let maxEnd = 0
+  for (let i = 0; i < audio.buffered.length; i += 1) {
+    const end = audio.buffered.end(i)
+    if (end > maxEnd) {
+      maxEnd = end
+    }
+  }
+  return Math.min(100, Math.round((maxEnd / audio.duration) * 100))
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -76,11 +97,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const retryTimerRef = useRef<number | null>(null)
   const retryCountRef = useRef(0)
   const generationRef = useRef(0)
+  const currentSongIdRef = useRef<string | null>(null)
+  const bypassedUrlsRef = useRef<Set<string>>(new Set())
+  const swFailedSongsRef = useRef<Set<string>>(new Set())
+  const swFailedRef = useRef(false)
   const [queue, setQueue] = useState<Song[]>([])
   const [shuffleOrder, setShuffleOrder] = useState<string[]>([])
   const [currentSongId, setCurrentSongId] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isBuffering, setIsBuffering] = useState(false)
+  const [bufferState, setBufferState] = useState<PlayerBufferState>(EMPTY_BUFFER_STATE)
   const [isExpanded, setIsExpanded] = useState(false)
   const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
@@ -99,8 +125,114 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    currentSongIdRef.current = currentSongId
+  }, [currentSongId])
+
+  useEffect(() => {
     return () => clearRetryTimer()
   }, [clearRetryTimer])
+
+  const getEffectiveAudioUrl = useCallback((song: Song): string => {
+    if (swFailedRef.current || bypassedUrlsRef.current.has(song.audioUrl)) {
+      return withBypassParam(song.audioUrl)
+    }
+    return song.audioUrl
+  }, [])
+
+  const markSwBypassForSong = useCallback((song: Song): boolean => {
+    if (!isAudioSwActive() || swFailedRef.current || bypassedUrlsRef.current.has(song.audioUrl)) {
+      return false
+    }
+    bypassedUrlsRef.current.add(song.audioUrl)
+    swFailedSongsRef.current.add(song.id)
+    if (swFailedSongsRef.current.size >= 2) {
+      swFailedRef.current = true
+    }
+    evictCachedSong(song.id)
+    return true
+  }, [])
+
+  const flushListenSession = useCallback(() => {
+    const tracker = trackerRef.current
+    if (!tracker || tracker.flushed || !tracker.countedPlay || tracker.duration <= 0) {
+      return
+    }
+    tracker.flushed = true
+    const totalBuckets = Math.max(1, Math.ceil(tracker.duration))
+    const percentHeard = Math.min(
+      100,
+      Math.round((tracker.coveredBuckets.size / totalBuckets) * 100),
+    )
+    void songService
+      .recordListenSession({
+        songId: tracker.songId,
+        listenerId: getAnonymousListenerId(),
+        countedPlay: true,
+        countedFullListen: tracker.countedFull,
+        percentHeard,
+        playedSeconds: tracker.playedSeconds,
+        uniqueSeconds: tracker.coveredBuckets.size,
+      })
+      .then(() => {
+        void queryClient.invalidateQueries({ queryKey: songKeys.stats() })
+      })
+      .catch(() => {
+        // Stats failures must never disrupt playback.
+      })
+  }, [queryClient])
+
+  useEffect(() => {
+    return subscribeAudioCacheMessages((message) => {
+      if (message.type === 'AUDIO_CACHE_PROGRESS') {
+        if (currentSongIdRef.current !== message.songId) {
+          return
+        }
+        const pct =
+          message.totalBytes > 0
+            ? Math.min(100, Math.round((message.loadedBytes / message.totalBytes) * 100))
+            : message.cached
+              ? 100
+              : 0
+        setBufferState((prev) => {
+          const nextPct = Math.max(prev.bufferedPercent, pct, message.cached ? 100 : 0)
+          if (
+            prev.bufferedPercent === nextPct &&
+            prev.loadedBytes === message.loadedBytes &&
+            prev.totalBytes === message.totalBytes &&
+            prev.isCached === message.cached
+          ) {
+            return prev
+          }
+          return {
+            bufferedPercent: nextPct,
+            loadedBytes: message.loadedBytes,
+            totalBytes: message.totalBytes,
+            isCached: message.cached,
+          }
+        })
+        return
+      }
+
+      if (message.reason === 'unavailable' && currentSongIdRef.current === message.songId) {
+        clearRetryTimer()
+        generationRef.current += 1
+        flushListenSession()
+        trackerRef.current = null
+        const audio = audioRef.current
+        if (audio) {
+          audio.pause()
+          audio.removeAttribute('src')
+          audio.removeAttribute('data-song-id')
+          audio.load()
+        }
+        setIsPlaying(false)
+        setIsBuffering(false)
+        setAutoplayBlocked(false)
+        setBufferState(EMPTY_BUFFER_STATE)
+        setPlaybackError('This song is no longer available.')
+      }
+    })
+  }, [clearRetryTimer, flushListenSession])
 
   const openExpanded = useCallback(() => setIsExpanded(true), [])
   const closeExpanded = useCallback(() => setIsExpanded(false), [])
@@ -146,35 +278,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return after
   }, [currentSong, orderedSongs, repeatMode])
 
-  const flushListenSession = useCallback(() => {
-    const tracker = trackerRef.current
-    if (!tracker || tracker.flushed || !tracker.countedPlay || tracker.duration <= 0) {
-      return
-    }
-    tracker.flushed = true
-    const totalBuckets = Math.max(1, Math.ceil(tracker.duration))
-    const percentHeard = Math.min(
-      100,
-      Math.round((tracker.coveredBuckets.size / totalBuckets) * 100),
-    )
-    void songService
-      .recordListenSession({
-        songId: tracker.songId,
-        listenerId: getAnonymousListenerId(),
-        countedPlay: true,
-        countedFullListen: tracker.countedFull,
-        percentHeard,
-        playedSeconds: tracker.playedSeconds,
-        uniqueSeconds: tracker.coveredBuckets.size,
-      })
-      .then(() => {
-        void queryClient.invalidateQueries({ queryKey: songKeys.stats() })
-      })
-      .catch(() => {
-        // Stats failures must never disrupt playback.
-      })
-  }, [queryClient])
-
   useEffect(() => {
     const onPageHide = () => flushListenSession()
     window.addEventListener('pagehide', onPageHide)
@@ -192,7 +295,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           return
         }
         if (retryStep) {
-          audio.src = resolveAbsoluteUrl(song.audioUrl)
+          audio.src = resolveAbsoluteUrl(getEffectiveAudioUrl(song))
           audio.dataset.songId = song.id
           audio.load()
         }
@@ -230,6 +333,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             }
             if (!retryStep && retryCountRef.current < 1) {
               retryCountRef.current += 1
+              markSwBypassForSong(song)
               clearRetryTimer()
               retryTimerRef.current = window.setTimeout(() => {
                 retryTimerRef.current = null
@@ -246,7 +350,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       runAttempt(isRetry)
     },
-    [clearRetryTimer],
+    [clearRetryTimer, getEffectiveAudioUrl, markSwBypassForSong],
   )
 
   const loadAndPlay = useCallback(
@@ -262,7 +366,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setPlaybackError(null)
       setAutoplayBlocked(false)
 
-      const resolvedUrl = resolveAbsoluteUrl(song.audioUrl)
+      const resolvedUrl = resolveAbsoluteUrl(getEffectiveAudioUrl(song))
       const needsSourceChange =
         Boolean(options?.forceReload) ||
         audio.dataset.songId !== song.id ||
@@ -273,6 +377,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         trackerRef.current = createTracker(song)
         audio.src = resolvedUrl
         audio.dataset.songId = song.id
+        setBufferState(EMPTY_BUFFER_STATE)
         if (!options?.forceReload) {
           audio.currentTime = 0
           setCurrentTime(0)
@@ -284,7 +389,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       attemptPlay(song, generation, false)
     },
-    [attemptPlay, clearRetryTimer, flushListenSession],
+    [attemptPlay, clearRetryTimer, flushListenSession, getEffectiveAudioUrl],
   )
 
   const retryPlayback = useCallback(() => {
@@ -470,11 +575,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const syncUpdatedSong = useCallback((updated: Song) => {
+    if (updated.hidden) {
+      evictCachedSong(updated.id)
+    }
     setQueue((prev) => prev.map((song) => (song.id === updated.id ? updated : song)))
   }, [])
 
   const handleDeletedSong = useCallback(
     (songId: string) => {
+      evictCachedSong(songId)
       setQueue((prev) => prev.filter((song) => song.id !== songId))
       setShuffleOrder((prev) => prev.filter((id) => id !== songId))
       if (currentSongId === songId && audioRef.current) {
@@ -489,6 +598,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setCurrentSongId(null)
         setIsPlaying(false)
         setIsBuffering(false)
+        setBufferState(EMPTY_BUFFER_STATE)
         setIsExpanded(false)
         setAutoplayBlocked(false)
         setCurrentTime(0)
@@ -581,12 +691,31 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     playNext()
   }
 
+  const handleAudioProgress = () => {
+    const audio = audioRef.current
+    if (!audio) {
+      return
+    }
+    const nativePct = computeNativeBufferedPercent(audio)
+    if (nativePct <= 0) {
+      return
+    }
+    setBufferState((prev) => {
+      const nextPct = Math.max(prev.bufferedPercent, nativePct)
+      if (prev.bufferedPercent === nextPct) {
+        return prev
+      }
+      return { ...prev, bufferedPercent: nextPct }
+    })
+  }
+
   const handleAudioError = () => {
     if (!currentSong || !currentSongId) {
       return
     }
     if (retryCountRef.current < 1) {
       retryCountRef.current += 1
+      markSwBypassForSong(currentSong)
       const generation = generationRef.current
       clearRetryTimer()
       retryTimerRef.current = window.setTimeout(() => {
@@ -669,12 +798,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   return (
     <PlayerContext.Provider value={value}>
       <PlayerTimeContext.Provider value={currentTime}>
-        {children}
+        <PlayerBufferContext.Provider value={bufferState}>
+          {children}
+        </PlayerBufferContext.Provider>
       </PlayerTimeContext.Provider>
       <audio
         ref={audioRef}
         preload="metadata"
         onTimeUpdate={handleTimeUpdate}
+        onProgress={handleAudioProgress}
         onLoadedMetadata={handleLoadedMetadata}
         onDurationChange={handleLoadedMetadata}
         onWaiting={() => {

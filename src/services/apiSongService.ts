@@ -9,6 +9,7 @@ import type {
   UploadRequestOptions,
   UploadSongInput,
 } from '../types/song.ts'
+import { syncCachedSongs } from '../utils/audioCache.ts'
 import { generateCoverArt } from '../utils/coverArt.ts'
 import { getAudioFormat } from '../utils/format.ts'
 import { compressCoverImage } from '../utils/imageCompress.ts'
@@ -279,7 +280,11 @@ export const apiSongService = {
       throw new Error(await readErrorMessage(response, 'Could not load songs.'))
     }
     const payload = (await response.json()) as ApiListResponse
-    return payload.songs.map(mapApiSong)
+    const songs = payload.songs.map(mapApiSong)
+    if (!options?.includeHidden) {
+      syncCachedSongs(songs)
+    }
+    return songs
   },
 
   async get(id: string, options?: GetSongOptions): Promise<Song | null> {

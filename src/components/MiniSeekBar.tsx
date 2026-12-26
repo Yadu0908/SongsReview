@@ -13,6 +13,7 @@ import { EASE_OUT_FAST } from '../utils/motionPresets.ts'
 interface MiniSeekBarProps {
   currentTime: number
   duration: number
+  bufferedPercent?: number
   disabled: boolean
   onSeek: (seconds: number) => void
 }
@@ -24,6 +25,7 @@ function clampRatio(value: number): number {
 export function MiniSeekBar({
   currentTime,
   duration,
+  bufferedPercent = 0,
   disabled,
   onSeek,
 }: MiniSeekBarProps) {
@@ -158,6 +160,10 @@ export function MiniSeekBar({
       onKeyDown={handleKeyDown}
     >
       <div className="player-seek__rail">
+        <div
+          className="player-seek__buffered"
+          style={{ transform: `scaleX(${clampRatio(bufferedPercent / 100)})` }}
+        />
         <div
           className="player-seek__fill"
           style={{ transform: `scaleX(${displayedRatio})` }}

@@ -155,3 +155,19 @@ export function nameFromFileName(fileName: string): string {
   const base = dot > 0 ? fileName.slice(0, dot) : fileName
   return base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
+
+export function formatBufferLabel(buffer: {
+  bufferedPercent: number
+  loadedBytes: number
+  totalBytes: number
+  isCached: boolean
+}): string {
+  if (buffer.totalBytes > 0 && buffer.loadedBytes > 0 && !buffer.isCached) {
+    const pct = Math.min(100, Math.round((buffer.loadedBytes / buffer.totalBytes) * 100))
+    return `Buffering ${pct}% · ${formatFileSize(buffer.loadedBytes)} / ${formatFileSize(buffer.totalBytes)}`
+  }
+  if (buffer.bufferedPercent > 0 && !buffer.isCached) {
+    return `Buffering ${Math.min(100, Math.round(buffer.bufferedPercent))}%`
+  }
+  return 'Buffering…'
+}

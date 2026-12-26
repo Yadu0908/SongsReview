@@ -22,10 +22,10 @@ import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
-import { usePlayer, usePlayerTime } from '../hooks/usePlayer.ts'
+import { usePlayer, usePlayerBuffer, usePlayerTime } from '../hooks/usePlayer.ts'
 import { useSong } from '../hooks/useSongs.ts'
 import { downloadSong } from '../utils/download.ts'
-import { formatDuration, formatUploadDate } from '../utils/format.ts'
+import { formatBufferLabel, formatDuration, formatUploadDate } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
@@ -76,6 +76,7 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     cycleRepeat,
   } = usePlayer()
   const currentTime = usePlayerTime()
+  const buffer = usePlayerBuffer()
   const { copiedId, copyError, copySongLink } = useCopyLink()
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -179,7 +180,10 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
   const effectiveVolume = isMuted ? 0 : volume
   const volumePercent = Math.round(effectiveVolume * 100)
 
-  const seekStyle = { '--range-fill': `${seekPercent}%` } as CSSProperties
+  const seekStyle = {
+    '--range-fill': `${seekPercent}%`,
+    '--buffer-fill': `${buffer.bufferedPercent}%`,
+  } as CSSProperties
   const volumeStyle = { '--range-fill': `${volumePercent}%` } as CSSProperties
   const VolumeIcon =
     effectiveVolume === 0 ? VolumeX : effectiveVolume < 0.5 ? Volume1 : Volume2
@@ -345,9 +349,15 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
                     ) : (
                       <>
                         <span className="exp-player__status">
-                          <Equaliser playing={isPlaying} />
-                          <span>
-                            {isPlaying ? 'Playing' : autoplayBlocked ? 'Ready to play' : 'Paused'}
+                          <Equaliser playing={isPlaying && !isBuffering} />
+                          <span className={isBuffering ? 'num' : undefined}>
+                            {isBuffering
+                              ? formatBufferLabel(buffer)
+                              : isPlaying
+                                ? 'Playing'
+                                : autoplayBlocked
+                                  ? 'Ready to play'
+                                  : 'Paused'}
                           </span>
                         </span>
                         <span>{currentSong.audioFormat}</span>

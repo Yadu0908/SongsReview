@@ -12,7 +12,10 @@ import App from './App.tsx'
 import { PlayerProvider } from './context/PlayerContext.tsx'
 import { ThemeProvider } from './context/ThemeContext.tsx'
 import { UploadProvider } from './context/UploadContext.tsx'
+import { initAudioCacheServiceWorker } from './utils/audioCache.ts'
 import { loadMotionFeatures } from './utils/motionPresets.ts'
+
+void initAudioCacheServiceWorker()
 
 const queryClient = new QueryClient({
   defaultOptions: {

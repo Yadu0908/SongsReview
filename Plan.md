@@ -42,6 +42,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - [x] Admin login (Phase 2)
 - [x] WhatsApp link preview with title and cover (Phase 2)
 - [x] Optional static lyrics (D1 `0004_lyrics.sql`, plain text up to 10,000 chars, Devanagari & Roman, detail-only)
+- [x] Browser audio caching service worker (`public/sw.js`, `200 MB` LRU, Range from cache, visibility check, buffering progress)
 
 ### V2
 
@@ -144,6 +145,16 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Split `SONG_LIST_SELECT` (omits `s.lyrics`) and `SONG_DETAIL_SELECT` (includes `s.lyrics`) in `worker/index.ts` so neither public nor admin songs lists ever load or return `lyrics`; hidden or deleted songs return `404` on public endpoints and never expose lyrics.
 - [x] Added optional lyrics textarea with character counter (`10,000` max) to both the Admin upload form and the edit panel (fetched on demand per song when editing, with a `Clear lyrics` button and load-error safeguard so existing lyrics are never accidentally wiped).
 - [x] Rendered plain-text lyrics (`white-space: pre-wrap`, Devanagari font fallback stack, `line-height: 1.75`, no HTML) under the details card on `/song/:id`, and in the expanded player (wide screens: scrollable side panel with `Lyrics` / `Up next` tabs; phones: `Lyrics` toggle button replacing the cover slot so playback controls stay visible). Hidden completely when a song has no lyrics.
+
+#### [x] Step 7: Browser audio caching service worker & buffering indicator
+
+- [x] Added audio-only `public/sw.js` (`srw-audio-v1` + `srw-audio-meta-v1`), keyed strictly by versioned `/api/songs/:id/audio?v=<ver>` URLs. Never intercepts or caches `/api/admin/*`, `/api/songs`, `/api/songs/:id`, `/api/stats/*`, `/api/health`, `/download`, `/cover`, or HTML/JS/CSS; rejects `private`/`no-store`/non-audio/missing `Content-Length` responses.
+- [x] Single-download streaming on first play: sends one full `GET`, immediately pushes arriving chunks to `<audio>` (`200` or synthetic `206` including Safari `bytes=0-1`), deduplicates `start === 0` and backward seeks, and passes seeks ahead of downloaded bytes straight through as normal `Range` requests.
+- [x] Atomic cache writes: commits to Cache Storage only when the stream completes cleanly and `bytesLoaded === Content-Length === blob.size`, so a killed SW never leaves partial files.
+- [x] Online visibility check (`If-None-Match` against the Worker's zero-B2 D1 fast path) with a `1.5s` race timeout: serves cached audio immediately after `1.5s` while finishing the check in the background, evicting hidden/deleted (`404`) or replaced (`200`) songs and notifying clients to stop unavailable playback.
+- [x] `200 MB` LRU cap (oldest accessed removed first, `QuotaExceededError` retry fallback) plus proactive eviction on hide/delete/public list version sync.
+- [x] Runtime bypass & kill switch: playback errors through SW automatically retry directly with `?__nosw=1` (disabling SW for the rest of the session after 2 distinct failing songs). Disable completely in a future deploy via `VITE_DISABLE_AUDIO_SW=true` or setting `SW_DISABLED = true` in `public/sw.js` (unregisters worker and clears caches).
+- [x] Added `PlayerBufferContext` / `usePlayerBuffer()` combining native `<audio>` `buffered` ranges and throttled SW byte progress (`loadedBytes`, `totalBytes`), rendered as buffered fills on `MiniSeekBar` and `ExpandedPlayer` seek tracks plus `"Buffering 42% · 12.4 / 28.0 MB"` text while buffering.
 
 ## Run locally
 

@@ -21,9 +21,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { usePlayer, usePlayerTime } from '../hooks/usePlayer.ts'
+import { usePlayer, usePlayerBuffer, usePlayerTime } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
-import { formatDuration } from '../utils/format.ts'
+import { formatBufferLabel, formatDuration } from '../utils/format.ts'
 import {
   COVER_LAYOUT_TRANSITION,
   EASE_OUT_FAST,
@@ -62,6 +62,7 @@ export function PlayerBar() {
     toggleMute,
   } = usePlayer()
   const currentTime = usePlayerTime()
+  const buffer = usePlayerBuffer()
 
   const { data: publicSongs } = useSongs(false)
 
@@ -301,7 +302,13 @@ export function PlayerBar() {
                 {isCornerShowingCurrent ? (
                   <>
                     <Equaliser playing={isCornerPlaying} />
-                    <span>{isCornerPlaying ? 'Playing' : 'Paused'}</span>
+                    <span>
+                      {isBuffering
+                        ? formatBufferLabel(buffer)
+                        : isCornerPlaying
+                          ? 'Playing'
+                          : 'Paused'}
+                    </span>
                   </>
                 ) : (
                   <span>Latest drop</span>
@@ -356,6 +363,7 @@ export function PlayerBar() {
           <MiniSeekBar
             currentTime={currentTime}
             duration={safeDuration}
+            bufferedPercent={buffer.bufferedPercent}
             disabled={!currentSong}
             onSeek={seekTo}
           />
@@ -405,6 +413,11 @@ export function PlayerBar() {
                       </>
                     ) : autoplayBlocked ? (
                       <span>Tap play to start</span>
+                    ) : isBuffering ? (
+                      <>
+                        <Equaliser playing={false} />
+                        <span className="num">{formatBufferLabel(buffer)}</span>
+                      </>
                     ) : (
                       <>
                         <Equaliser playing={isPlaying} />
