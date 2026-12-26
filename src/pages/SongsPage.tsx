@@ -108,7 +108,7 @@ export function SongsPage() {
               </Link>
 
               <div className="latest-drop__info">
-                <h3 className="latest-drop__title">
+                <h3 className="latest-drop__title" title={latestSong.title}>
                   <Link
                     to={`/song/${encodeURIComponent(latestSong.id)}`}
                     className="latest-drop__title-link"

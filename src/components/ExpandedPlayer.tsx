@@ -213,7 +213,9 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
                 </div>
 
                 <div className="exp-player__info">
-                  <h2 className="exp-player__title">{currentSong.title}</h2>
+                  <h2 className="exp-player__title" title={currentSong.title}>
+                    {currentSong.title}
+                  </h2>
                   <div className="exp-player__meta num">
                     {playbackError ? (
                       <span className="exp-player__error" role="alert">

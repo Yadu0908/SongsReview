@@ -112,6 +112,7 @@ export default function AdminPage() {
   // Upload form state (open by default)
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [title, setTitle] = useState('')
+  const [titleEdited, setTitleEdited] = useState(false)
   const [description, setDescription] = useState('')
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -134,8 +135,9 @@ export default function AdminPage() {
     }
     setAudioFile(file)
     setErrors((prev) => ({ ...prev, audio: undefined }))
-    if (file && title.trim() === '') {
+    if (file && (!titleEdited || title.trim() === '')) {
       setTitle(nameFromFileName(file.name))
+      setTitleEdited(false)
       setErrors((prev) => ({ ...prev, title: undefined }))
     }
   }
@@ -195,6 +197,7 @@ export default function AdminPage() {
 
     setAudioFile(null)
     setTitle('')
+    setTitleEdited(false)
     setDescription('')
     setCoverFile(null)
     setErrors({})
@@ -415,7 +418,9 @@ export default function AdminPage() {
                 className="input"
                 value={title}
                 onChange={(event) => {
-                  setTitle(event.target.value)
+                  const nextValue = event.target.value
+                  setTitle(nextValue)
+                  setTitleEdited(nextValue.trim() !== '')
                   if (errors.title) {
                     setErrors((prev) => ({ ...prev, title: undefined }))
                   }

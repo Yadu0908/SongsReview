@@ -95,7 +95,9 @@ export function SongDetailPage() {
               </div>
 
               <div className="detail-info">
-                <h1 className="detail-title">{song.title}</h1>
+                <h1 className="detail-title" title={song.title}>
+                  {song.title}
+                </h1>
 
                 <dl className="detail-meta">
                   <div className="detail-meta__item">
