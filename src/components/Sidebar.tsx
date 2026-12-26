@@ -3,7 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
-import { EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { EASE_OUT_FAST, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { MenuMorphIcon } from './MenuMorphIcon.tsx'
 import { ThemeSwitcher } from './ThemeSwitcher.tsx'
 
@@ -74,10 +74,11 @@ export function Sidebar({
         animate={
           isDesktop
             ? { width: collapsed ? 68 : 256, x: 0 }
-            : { width: 272, x: mobileOpen ? 0 : '-104%' }
+            : { x: mobileOpen ? 0 : '-104%' }
         }
-        transition={SPRING_SNAPPY}
+        transition={isDesktop ? EASE_OUT_MED : SPRING_SNAPPY}
         style={{
+          width: isDesktop ? undefined : 272,
           pointerEvents: isDesktop || mobileOpen ? 'auto' : 'none',
         }}
       >

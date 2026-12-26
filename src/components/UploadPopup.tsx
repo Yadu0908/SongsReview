@@ -10,7 +10,7 @@ import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Link } from 'react-router-dom'
 import { useUploads } from '../hooks/useUploads.ts'
-import { EASE_OUT_FAST, SPRING_GENTLE, SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 export function UploadPopup() {
   const {
@@ -181,7 +181,7 @@ export function UploadPopup() {
                             className="upload-progress__fill"
                             initial={{ scaleX: 0 }}
                             animate={{ scaleX: job.progress / 100 }}
-                            transition={SPRING_GENTLE}
+                            transition={EASE_OUT_FAST}
                           />
                         </div>
                       ) : null}

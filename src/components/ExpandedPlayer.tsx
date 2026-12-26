@@ -12,9 +12,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { AnimatePresence, type PanInfo } from 'motion/react'
+import { AnimatePresence, useDragControls, type PanInfo } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { downloadSong } from '../utils/download.ts'
@@ -66,11 +66,13 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     cycleRepeat,
   } = usePlayer()
 
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
   const onCloseRef = useRef(onClose)
   const closedByPopstateRef = useRef(false)
   const closingForNavigationRef = useRef(false)
   const pushedHistoryRef = useRef(false)
+  const dragControls = useDragControls()
   const isMobile = useIsMobileViewport()
 
   useEffect(() => {
@@ -130,6 +132,19 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     }
   }
 
+  const handleDragZonePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!isMobile) {
+      return
+    }
+    const target = event.target as Element | null
+    if (target?.closest('button, a, input, [data-player-control]')) {
+      return
+    }
+    if ((scrollRef.current?.scrollTop ?? 0) <= 1) {
+      dragControls.start(event)
+    }
+  }
+
   const safeDuration = duration > 0 ? duration : 0
   const seekPercent = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0
   const effectiveVolume = isMuted ? 0 : volume
@@ -151,6 +166,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
     <AnimatePresence>
       {open && currentSong ? (
         <m.div
+          ref={scrollRef}
           key="expanded-player"
           className="exp-player"
           role="dialog"
@@ -161,6 +177,8 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
           exit={{ opacity: 0, y: 40 }}
           transition={EASE_OUT_MED}
           drag={isMobile ? 'y' : false}
+          dragControls={dragControls}
+          dragListener={false}
           dragConstraints={{ top: 0, bottom: 0 }}
           dragElastic={{ top: 0.04, bottom: 0.55 }}
           onDragEnd={handleDragEnd}
@@ -168,9 +186,13 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
           <div className="exp-player__surface" />
 
           <div className="exp-player__shell">
-            <div className="exp-player__handle" aria-hidden="true" />
+            <div
+              className="exp-player__handle"
+              aria-hidden="true"
+              onPointerDown={handleDragZonePointerDown}
+            />
 
-            <header className="exp-player__topbar">
+            <header className="exp-player__topbar" onPointerDown={handleDragZonePointerDown}>
               <m.button
                 ref={closeBtnRef}
                 type="button"
@@ -213,7 +235,7 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
 
             <div className="exp-player__grid">
               <div className="exp-player__stage">
-                <div className="exp-player__art-wrap">
+                <div className="exp-player__art-wrap" onPointerDown={handleDragZonePointerDown}>
                   <m.img
                     layoutId="active-song-cover"
                     transition={COVER_LAYOUT_TRANSITION}

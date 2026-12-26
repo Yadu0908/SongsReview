@@ -452,10 +452,44 @@
   -webkit-backdrop-filter: var(--glass-blur);
   color: var(--color-ink);
   box-shadow: var(--glass-highlight), var(--glass-shadow);
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    display var(--dur-fast) allow-discrete,
+    overlay var(--dur-fast) allow-discrete;
+}
+
+.confirm-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .confirm-dialog[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
 }
 
 .confirm-dialog::backdrop {
   background: var(--color-scrim);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    display var(--dur-fast) allow-discrete,
+    overlay var(--dur-fast) allow-discrete;
+}
+
+.confirm-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .confirm-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .confirm-dialog__body {

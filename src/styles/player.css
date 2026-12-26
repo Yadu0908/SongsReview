@@ -690,6 +690,7 @@
   margin-inline: auto;
   border-radius: var(--radius-pill);
   background: var(--color-rule);
+  touch-action: none;
 }
 
 .exp-player__topbar {

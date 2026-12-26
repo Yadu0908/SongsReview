@@ -27,7 +27,7 @@ import { formatDuration } from '../utils/format.ts'
 import {
   COVER_LAYOUT_TRANSITION,
   EASE_OUT_FAST,
-  SPRING_GENTLE,
+  SPRING_LAYOUT,
   SPRING_SNAPPY,
 } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
@@ -247,7 +247,7 @@ export function PlayerBar() {
       {isAboutRoute && cornerSong ? (
         <m.aside
           layoutId="player-shell"
-          transition={SPRING_GENTLE}
+          transition={SPRING_LAYOUT}
           className={isCornerPlaying ? 'corner-player is-playing' : 'corner-player'}
           style={cornerStyle}
           aria-label="Audio player"
@@ -321,7 +321,7 @@ export function PlayerBar() {
       ) : (
         <m.footer
           layoutId="player-shell"
-          transition={SPRING_GENTLE}
+          transition={SPRING_LAYOUT}
           className={barClasses}
           aria-label="Audio player"
           onClick={handleBarClick}

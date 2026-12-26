@@ -1,5 +1,5 @@
 import * as m from 'motion/react-m'
-import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { EASE_OUT_MICRO, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 interface MenuMorphIconProps {
   open: boolean
@@ -16,7 +16,7 @@ export function MenuMorphIcon({ open }: MenuMorphIconProps) {
       <m.span
         className="menu-morph__line"
         animate={open ? { opacity: 0, scaleX: 0.4 } : { opacity: 1, scaleX: 1 }}
-        transition={{ duration: 0.14 }}
+        transition={EASE_OUT_MICRO}
       />
       <m.span
         className="menu-morph__line"
