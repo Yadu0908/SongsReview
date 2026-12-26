@@ -99,7 +99,7 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 #### [x] Step 3: Admin login and upload
 
 - [x] Added D1 migration `migrations/0002_admin.sql` (`songs.cover_size_bytes`, `login_attempts`, `pending_uploads`) and updated `.dev.vars.example` with empty `ADMIN_PASSWORD=` and `SESSION_SECRET=` keys.
-- [x] Implemented `worker/auth.ts` with constant-time HMAC-SHA256 password verification, HMAC-signed `HttpOnly; Secure; SameSite=Strict; Path=/` session cookie (24h expiry), D1-backed login rate limiting (`5` wrong attempts per 15 minutes → `429` with `Retry-After`), and `Origin` / `Sec-Fetch-Site` enforcement on `/api/admin/*`.
+- [x] Implemented `worker/auth.ts` with constant-time HMAC-SHA256 password verification, HMAC-signed `HttpOnly; Secure; SameSite=Strict; Path=/` session cookie (24h expiry), D1-backed per-IP login rate limiting (`10` wrong attempts per IP → `5` minute lock, returning `429` with `Retry-After` even for correct passwords during the lock; successful login clears that IP's counter, and expired locks start a fresh count), and `Origin` / `Sec-Fetch-Site` enforcement on `/api/admin/*`.
 - [x] Implemented zero-buffer streaming uploads through the Worker to private Backblaze B2 (`FixedLengthStream` + `TransformStream` byte ceiling + `aws4fetch` `UNSIGNED-PAYLOAD`):
   - `POST /api/admin/uploads` validates metadata, WAV/FLAC type, `<= 95 MB` audio, `<= 5 MB` cover (`JPEG/PNG/WebP/AVIF/GIF`), and `<= 9 GB` total storage (`SUM(versions.size_bytes) + SUM(songs.cover_size_bytes) + active pending uploads`).
   - `PUT /api/admin/uploads/:id/audio` & `/cover` stream raw bodies straight to B2 without buffering in Worker memory.
@@ -112,7 +112,7 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - Post-Step-3 UX & reliability fixes:
   - Fixed `PlayerContext` comparing relative `song.audioUrl` against absolute `audio.src` (which forced reloads/aborts on play/resume). Added automatic 1x retry + `Retry` buttons (player bar, expanded player, song page), separated `NotAllowedError` (`Tap to play`) and `AbortError` from real errors, set `decoding="sync"` on expanded cover art, and added sanitized server error logging (`status` + S3 `<Code>` only, zero secrets) in `worker/index.ts`.
   - Share links: song page copies `/song/:id`, expanded player copies `/song/:id?view=player` (opens directly in expanded player; closing lands cleanly on `/song/:id` without leaving the tab). Both load and try autoplay, showing a clear "Tap to play" button if blocked, and a friendly "Song unavailable" screen if hidden/deleted.
-  - Admin login poster polish: show/hide password toggle, Motion shake on wrong password (respecting reduced motion), rotating funny `401` messages, and distinct `429` (with wait time) and `5xx` error messages. No auth checks weakened.
+  - Admin login poster polish: show/hide password toggle, Motion shake on wrong password (respecting reduced motion), rotating funny `401` messages, and distinct `429` (with live `M:SS` countdown) and `5xx` error messages. No auth checks weakened.
 
 #### [ ] Step 4: WhatsApp preview and deploy
 

@@ -5,9 +5,9 @@ export interface AuthEnv extends Env {
 
 export const SESSION_COOKIE_NAME = 'srw_admin_session'
 export const SESSION_TTL_SECONDS = 60 * 60 * 24
-export const MAX_LOGIN_ATTEMPTS = 5
+export const MAX_LOGIN_ATTEMPTS = 10
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000
-export const LOGIN_LOCKOUT_MS = 15 * 60 * 1000
+export const LOGIN_LOCKOUT_MS = 5 * 60 * 1000
 
 const encoder = new TextEncoder()
 
@@ -223,7 +223,9 @@ export async function recordFailedLogin(
     .bind(ipKey)
     .first<LoginAttemptRow>()
 
-  const withinWindow = row !== null && nowMs - row.window_start_ms < LOGIN_WINDOW_MS
+  const lockExpired = row !== null && row.blocked_until_ms > 0 && row.blocked_until_ms <= nowMs
+  const withinWindow =
+    row !== null && !lockExpired && nowMs - row.window_start_ms < LOGIN_WINDOW_MS
   const nextCount = withinWindow ? row.failed_count + 1 : 1
   const nextWindowStart = withinWindow ? row.window_start_ms : nowMs
   const blockedUntil = nextCount >= MAX_LOGIN_ATTEMPTS ? nowMs + LOGIN_LOCKOUT_MS : 0

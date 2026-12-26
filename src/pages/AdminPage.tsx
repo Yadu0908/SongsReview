@@ -108,12 +108,11 @@ const WRONG_PASSWORD_MESSAGES = [
   'Still wrong. Maybe just go listen to the tracks instead? 🎧',
 ] as const
 
-function formatWaitTime(seconds: number): string {
-  if (seconds >= 60) {
-    const mins = Math.ceil(seconds / 60)
-    return mins === 1 ? 'about 1 minute' : `about ${mins} minutes`
-  }
-  return seconds > 0 ? `${seconds} seconds` : 'a few minutes'
+function formatCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds))
+  const mins = Math.floor(safe / 60)
+  const secs = safe % 60
+  return `${mins}:${String(secs).padStart(2, '0')}`
 }
 
 function AdminLoginScreen({
@@ -129,12 +128,38 @@ function AdminLoginScreen({
   const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
   const [errorKind, setErrorKind] = useState<'wrong' | 'rate' | 'server' | null>(null)
+  const [lockUntilMs, setLockUntilMs] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now())
   const [wrongCount, setWrongCount] = useState(0)
   const [shakeCount, setShakeCount] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const lockRemainingSeconds =
+    lockUntilMs !== null ? Math.max(0, Math.ceil((lockUntilMs - nowMs) / 1000)) : 0
+  const isLocked = lockRemainingSeconds > 0
+
+  useEffect(() => {
+    if (lockUntilMs === null || lockRemainingSeconds <= 0) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      const current = Date.now()
+      setNowMs(current)
+      if (current >= lockUntilMs) {
+        setLockUntilMs(null)
+        setErrorKind(null)
+        setLoginError(null)
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [lockUntilMs, lockRemainingSeconds])
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (isLocked) {
+      setShakeCount((prev) => prev + 1)
+      return
+    }
     if (password.trim().length === 0) {
       setErrorKind('wrong')
       setLoginError('Enter your admin password first.')
@@ -147,6 +172,8 @@ function AdminLoginScreen({
     try {
       await loginAdmin(password)
       setPassword('')
+      setLockUntilMs(null)
+      setWrongCount(0)
       onSignedIn()
     } catch (err: unknown) {
       if (err instanceof AdminLoginError) {
@@ -159,10 +186,12 @@ function AdminLoginScreen({
           return
         }
         if (err.status === 429) {
+          const waitSeconds = err.retryAfterSeconds > 0 ? err.retryAfterSeconds : 300
+          const current = Date.now()
+          setNowMs(current)
+          setLockUntilMs(current + waitSeconds * 1000)
           setErrorKind('rate')
-          setLoginError(
-            `Too many wrong attempts. Door is locked for ${formatWaitTime(err.retryAfterSeconds)}.`,
-          )
+          setLoginError(null)
           setShakeCount((prev) => prev + 1)
           return
         }
@@ -252,7 +281,11 @@ function AdminLoginScreen({
               )}
             </button>
           </div>
-          {loginError ? (
+          {isLocked ? (
+            <p className="field__error admin-login-msg is-rate num" role="alert">
+              Too many wrong attempts. Door is locked for {formatCountdown(lockRemainingSeconds)}.
+            </p>
+          ) : loginError ? (
             <p
               className={
                 errorKind === 'rate'
@@ -271,12 +304,14 @@ function AdminLoginScreen({
         <m.button
           type="submit"
           className="btn btn--primary admin-login-submit"
-          disabled={isSubmitting || !configured}
+          disabled={isSubmitting || !configured || isLocked}
           whileTap={{ scale: 0.96 }}
           transition={SPRING_SNAPPY}
         >
           <Lock size={15} aria-hidden="true" />
-          <span>{isSubmitting ? 'Checking…' : 'Unlock booth'}</span>
+          <span>
+            {isSubmitting ? 'Checking…' : isLocked ? 'Locked' : 'Unlock booth'}
+          </span>
         </m.button>
       </m.form>
     </section>
