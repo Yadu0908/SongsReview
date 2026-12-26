@@ -94,14 +94,18 @@ export function AboutPage() {
       {/* Full-viewport hero */}
       <section ref={heroRef} className="poster-hero" aria-labelledby="about-heading">
         <div className="poster-hero__media">
-          <m.img
-            src="/artist.jpg"
-            alt="Tabahi on the beat"
-            className="poster-hero__photo"
-            style={{ y: photoParallaxY }}
-            decoding="async"
-            fetchPriority="high"
-          />
+          <span className="poster-tape poster-tape--top" aria-hidden="true" />
+          <span className="poster-tape poster-tape--bottom" aria-hidden="true" />
+          <div className="poster-hero__photo-frame">
+            <m.img
+              src="/artist.jpg"
+              alt="Tabahi on the beat"
+              className="poster-hero__photo"
+              style={{ y: photoParallaxY }}
+              decoding="async"
+              fetchPriority="high"
+            />
+          </div>
         </div>
 
         <div className="poster-hero__content">
