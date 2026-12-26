@@ -1,3 +1,8 @@
+import '@fontsource/anton/latin-400.css'
+import '@fontsource/permanent-marker/latin-400.css'
+import '@fontsource/space-grotesk/latin-400.css'
+import '@fontsource/space-grotesk/latin-500.css'
+import '@fontsource/space-grotesk/latin-700.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
