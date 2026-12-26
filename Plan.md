@@ -24,6 +24,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - All songs show in the Songs page, except the ones marked hidden.
 - During Phase 1, `/admin` has no real login and uses in-memory/session mock data only. It is not secured until the Worker exists.
 - Hiding a nav item or route is not security. In Phase 2, the Worker must check admin access on every upload, edit, hide and delete request.
+- Hiding a Download button is not security. In Phase 2, the Worker must enforce `allowDownload` on the server and never allow downloading hidden songs for non-admins.
 - Secrets stay in `.dev.vars` (local) and Cloudflare secrets (live). Never commit them.
 
 ## Features
@@ -87,9 +88,10 @@ Check current Cloudflare docs first. At the end, list the commands I need to run
 
 ```
 Read Plan.md. Do Phase 2, Step 2 only:
-- D1 migration with a songs table and a versions table (one song has many versions). Song has title, description, cover key and hidden flag. Version has number, audio key, notes and created date.
+- D1 migration with a songs table and a versions table (one song has many versions). Song has title, description, cover key, hidden flag and allow_download flag (default true). Version has number, audio key, notes and created date.
 - API to list songs and get one song. Hidden songs must not be returned or playable for non-admins.
 - Visibility of hidden songs must be decided from the verified admin session on the server, never from a client flag (such as `includeHidden`).
+- Download endpoint must enforce `allow_download` on the server and must reject downloads for hidden songs from non-admins.
 - Audio and cover streaming from R2 through the Worker, with Range request support for seeking. Set correct content types for WAV and FLAC.
 - Swap the mock SongService implementation for the real API client without changing UI code.
 ```

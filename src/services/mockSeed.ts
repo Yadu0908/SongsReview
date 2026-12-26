@@ -188,6 +188,7 @@ export function createInitialSeedSongs(): Song[] {
     durationSeconds: spec.durationSeconds,
     uploadedAt: daysAgoIso(spec.daysAgo),
     hidden: spec.hidden,
+    allowDownload: true,
   }))
   return cachedSeed.map((song) => ({ ...song }))
 }

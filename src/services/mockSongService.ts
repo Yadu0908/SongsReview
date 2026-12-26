@@ -136,6 +136,7 @@ export const mockSongService = {
       durationSeconds,
       uploadedAt: new Date().toISOString(),
       hidden: false,
+      allowDownload: input.allowDownload ?? true,
     }
 
     songsStore = [created, ...songsStore]
@@ -171,6 +172,8 @@ export const mockSongService = {
       description:
         input.description !== undefined ? input.description.trim() : existing.description,
       hidden: input.hidden !== undefined ? input.hidden : existing.hidden,
+      allowDownload:
+        input.allowDownload !== undefined ? input.allowDownload : existing.allowDownload,
       coverUrl: nextCoverUrl,
       hasCustomCover: nextHasCustomCover,
     }

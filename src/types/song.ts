@@ -13,6 +13,7 @@ export interface Song {
   durationSeconds: number
   uploadedAt: string
   hidden: boolean
+  allowDownload: boolean
 }
 
 export interface ListSongsOptions {
@@ -37,6 +38,7 @@ export interface UploadSongInput {
   description: string
   audioFile: File
   coverFile: File | null
+  allowDownload?: boolean
 }
 
 export interface UploadRequestOptions {
@@ -49,6 +51,7 @@ export interface UpdateSongInput {
   title?: string
   description?: string
   hidden?: boolean
+  allowDownload?: boolean
   coverFile?: File | null
   removeCover?: boolean
 }
@@ -63,6 +66,7 @@ export interface UploadJob {
   fileSizeBytes: number
   audioFile: File
   coverFile: File | null
+  allowDownload: boolean
   progress: number
   status: UploadJobStatus
   error: string | null

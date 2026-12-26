@@ -115,6 +115,7 @@ export default function AdminPage() {
   const [titleEdited, setTitleEdited] = useState(false)
   const [description, setDescription] = useState('')
   const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [allowDownload, setAllowDownload] = useState(true)
   const [isDragging, setIsDragging] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
 
@@ -193,6 +194,7 @@ export default function AdminPage() {
       description: description.trim(),
       audioFile,
       coverFile,
+      allowDownload,
     })
 
     setAudioFile(null)
@@ -200,6 +202,7 @@ export default function AdminPage() {
     setTitleEdited(false)
     setDescription('')
     setCoverFile(null)
+    setAllowDownload(true)
     setErrors({})
   }
 
@@ -266,6 +269,19 @@ export default function AdminPage() {
       syncUpdatedSong(updated)
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : 'Could not change visibility.')
+    }
+  }
+
+  const handleToggleDownload = async (song: Song) => {
+    setActionError(null)
+    try {
+      const updated = await updateSongMutation.mutateAsync({
+        id: song.id,
+        allowDownload: !song.allowDownload,
+      })
+      syncUpdatedSong(updated)
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Could not update download setting.')
     }
   }
 
@@ -512,18 +528,28 @@ export default function AdminPage() {
           </div>
 
           <div className="upload-form__footer">
-            <span className="upload-form__hint">
-              Selected files play immediately in this browser session once uploaded.
-            </span>
-            <m.button
-              type="submit"
-              className="btn btn--primary"
-              whileTap={{ scale: 0.96 }}
-              transition={SPRING_SNAPPY}
-            >
-              <Upload size={15} aria-hidden="true" />
-              <span>Send</span>
-            </m.button>
+            <label className="admin-check">
+              <input
+                type="checkbox"
+                checked={allowDownload}
+                onChange={(event) => setAllowDownload(event.target.checked)}
+              />
+              <span>Allow download</span>
+            </label>
+            <div className="upload-form__submit">
+              <span className="upload-form__hint">
+                Selected files play in this session once uploaded.
+              </span>
+              <m.button
+                type="submit"
+                className="btn btn--primary"
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+              >
+                <Upload size={15} aria-hidden="true" />
+                <span>Send</span>
+              </m.button>
+            </div>
           </div>
         </form>
       </section>
@@ -609,6 +635,9 @@ export default function AdminPage() {
                             {song.title}
                           </Link>
                           {song.hidden ? <span className="admin-row__tag">Hidden</span> : null}
+                          {!song.allowDownload ? (
+                            <span className="admin-row__tag">No download</span>
+                          ) : null}
                         </div>
                         <div className="admin-row__meta num">
                           <time dateTime={song.uploadedAt}>
@@ -624,6 +653,29 @@ export default function AdminPage() {
                     </div>
 
                     <div className="admin-row__actions">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={song.allowDownload}
+                        className={
+                          song.allowDownload
+                            ? 'admin-toggle is-on'
+                            : 'admin-toggle'
+                        }
+                        onClick={() => void handleToggleDownload(song)}
+                        disabled={updateSongMutation.isPending}
+                        aria-label={`Allow download for ${song.title}`}
+                        title={
+                          song.allowDownload
+                            ? 'Download allowed (click to disable)'
+                            : 'Download disabled (click to allow)'
+                        }
+                      >
+                        <span className="admin-toggle__track" aria-hidden="true">
+                          <span className="admin-toggle__thumb" />
+                        </span>
+                        <span className="admin-toggle__label">Allow download</span>
+                      </button>
                       <m.button
                         type="button"
                         className="icon-btn icon-btn--outlined"

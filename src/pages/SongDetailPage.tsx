@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Download, Link2 } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -11,6 +11,7 @@ import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSong, useSongs } from '../hooks/useSongs.ts'
+import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatFileSize, formatUploadDate } from '../utils/format.ts'
 import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
@@ -161,6 +162,18 @@ export function SongDetailPage() {
                       </>
                     )}
                   </m.button>
+                  {song.allowDownload ? (
+                    <m.button
+                      type="button"
+                      className="btn"
+                      onClick={() => downloadSong(song)}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <Download size={16} aria-hidden="true" />
+                      <span>Download</span>
+                    </m.button>
+                  ) : null}
                 </div>
 
                 {song.description ? (

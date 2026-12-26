@@ -1,5 +1,6 @@
 import {
   ChevronDown,
+  Download,
   ExternalLink,
   ListMusic,
   Repeat,
@@ -17,6 +18,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
+import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
@@ -185,17 +187,32 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
                 <ChevronDown size={20} aria-hidden="true" />
               </m.button>
               <span className="exp-player__kicker">Now playing</span>
-              <Link
-                to={`/song/${encodeURIComponent(currentSong.id)}`}
-                className="btn btn--sm"
-                onClick={() => {
-                  closingForNavigationRef.current = true
-                  onClose()
-                }}
-              >
-                <ExternalLink size={14} aria-hidden="true" />
-                <span>Song page</span>
-              </Link>
+              <div className="exp-player__topbar-actions">
+                {currentSong.allowDownload ? (
+                  <m.button
+                    type="button"
+                    className="icon-btn icon-btn--outlined"
+                    onClick={() => downloadSong(currentSong)}
+                    aria-label={`Download ${currentSong.title}`}
+                    title="Download"
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <Download size={16} aria-hidden="true" />
+                  </m.button>
+                ) : null}
+                <Link
+                  to={`/song/${encodeURIComponent(currentSong.id)}`}
+                  className="btn btn--sm"
+                  onClick={() => {
+                    closingForNavigationRef.current = true
+                    onClose()
+                  }}
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span>Song page</span>
+                </Link>
+              </div>
             </header>
 
             <div className="exp-player__grid">

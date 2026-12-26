@@ -574,6 +574,12 @@
   font-weight: 500;
 }
 
+.exp-player__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
 .exp-player__grid {
   flex: 1;
   display: grid;

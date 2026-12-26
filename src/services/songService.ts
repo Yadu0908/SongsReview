@@ -16,7 +16,9 @@ import { mockSongService } from './mockSongService.ts'
  * Security note: `includeHidden` exists strictly for the in-memory mock so the
  * frontend can show hidden songs on /admin while keeping them off / and
  * /song/:id. The real API must decide visibility from the verified admin
- * session on the server, never from a client-supplied flag.
+ * session on the server, never from a client-supplied flag. It must also
+ * enforce `allowDownload` server-side and ensure hidden songs are never
+ * downloadable by non-admins.
  */
 export interface SongService {
   list(options?: ListSongsOptions): Promise<Song[]>

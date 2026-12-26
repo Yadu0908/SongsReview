@@ -38,6 +38,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
             description: job.description,
             audioFile: job.audioFile,
             coverFile: job.coverFile,
+            allowDownload: job.allowDownload,
           },
           {
             signal: controller.signal,
@@ -96,6 +97,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         fileSizeBytes: input.audioFile.size,
         audioFile: input.audioFile,
         coverFile: input.coverFile,
+        allowDownload: input.allowDownload ?? true,
         progress: 0,
         status: 'uploading',
         error: null,
