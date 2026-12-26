@@ -131,16 +131,60 @@ function jsonResponse(payload: unknown, status: number, cacheControl = 'no-store
   })
 }
 
+function computeVersionToken(input: string): string {
+  // Fast deterministic dual 32-bit FNV-1a hex token derived from D1 storage metadata.
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i)
+    h1 ^= ch
+    h1 = Math.imul(h1, 0x01000193)
+    h2 ^= ch + i
+    h2 = Math.imul(h2, 0x85ebca6b)
+  }
+  const p1 = (h1 >>> 0).toString(16).padStart(8, '0')
+  const p2 = (h2 >>> 0).toString(16).padStart(4, '0').slice(-4)
+  return `${p1}${p2}`
+}
+
+function getCoverVersion(row: SongRow): string | null {
+  if (!row.cover_key || row.cover_key.trim().length === 0) {
+    return null
+  }
+  return computeVersionToken(`${row.cover_key}:${row.cover_size_bytes}`)
+}
+
+function getAudioVersion(row: SongRow): string {
+  return computeVersionToken(`${row.version_number}:${row.audio_key}:${row.size_bytes}`)
+}
+
+function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
+  if (!ifNoneMatch) {
+    return false
+  }
+  const trimmed = ifNoneMatch.trim()
+  if (trimmed === '*') {
+    return true
+  }
+  const bareTarget = etag.replace(/^W\//i, '')
+  return trimmed.split(',').some((candidate) => {
+    const cleaned = candidate.trim().replace(/^W\//i, '')
+    return cleaned === bareTarget
+  })
+}
+
 function toSongDto(row: SongRow, includeHiddenField: boolean): SongDto {
   const encodedId = encodeURIComponent(row.id)
-  const hasCustomCover = typeof row.cover_key === 'string' && row.cover_key.trim().length > 0
+  const coverVersion = getCoverVersion(row)
+  const audioVersion = getAudioVersion(row)
+  const hasCustomCover = coverVersion !== null
   const dto: SongDto = {
     id: row.id,
     title: row.title,
     description: row.description,
     hasCustomCover,
-    coverUrl: hasCustomCover ? `/api/songs/${encodedId}/cover` : null,
-    audioUrl: `/api/songs/${encodedId}/audio`,
+    coverUrl: hasCustomCover ? `/api/songs/${encodedId}/cover?v=${coverVersion}` : null,
+    audioUrl: `/api/songs/${encodedId}/audio?v=${audioVersion}`,
     audioFormat: row.format,
     fileSizeBytes: row.size_bytes,
     durationSeconds: row.duration,
@@ -507,6 +551,7 @@ async function streamFromB2(
   extraHeaders?: Record<string, string>,
   supportRange = false,
   logContext?: { route: string; songId: string },
+  etagOverride?: string,
 ): Promise<Response> {
   const method = request.method === 'HEAD' ? 'HEAD' : 'GET'
   let upstream: Response
@@ -515,7 +560,7 @@ async function streamFromB2(
       method,
       range: supportRange ? request.headers.get('range') : null,
       ifRange: supportRange ? request.headers.get('if-range') : null,
-      ifNoneMatch: request.headers.get('if-none-match'),
+      ifNoneMatch: etagOverride ? null : request.headers.get('if-none-match'),
     })
   } catch (err: unknown) {
     logServerError('b2_fetch_throw', {
@@ -539,7 +584,7 @@ async function streamFromB2(
       'cache-control': cacheControl,
       'x-content-type-options': 'nosniff',
     })
-    const etag = upstream.headers.get('etag')
+    const etag = etagOverride ?? upstream.headers.get('etag')
     if (etag) {
       notModifiedHeaders.set('etag', etag)
     }
@@ -576,11 +621,15 @@ async function streamFromB2(
   if (supportRange) {
     headers.set('accept-ranges', 'bytes')
   }
-  for (const headerName of ['content-length', 'content-range', 'etag', 'last-modified']) {
+  for (const headerName of ['content-length', 'content-range', 'last-modified']) {
     const value = upstream.headers.get(headerName)
     if (value) {
       headers.set(headerName, value)
     }
+  }
+  const finalEtag = etagOverride ?? upstream.headers.get('etag')
+  if (finalEtag) {
+    headers.set('etag', finalEtag)
   }
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
@@ -614,7 +663,34 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
   if (!row) {
     return jsonResponse({ error: 'Not found' }, 404)
   }
-  const cacheControl = row.hidden === 1 ? 'private, no-store' : 'public, max-age=300'
+
+  const url = new URL(request.url)
+  const audioVersion = getAudioVersion(row)
+  const matchesVersion = url.searchParams.get('v') === audioVersion
+  const etag = `"au-${audioVersion}"`
+  const cacheControl =
+    row.hidden === 1
+      ? 'private, no-store'
+      : matchesVersion
+        ? 'public, max-age=3600, must-revalidate'
+        : 'public, max-age=300'
+
+  // Answer conditional requests directly from D1 metadata without hitting B2.
+  if (
+    row.hidden === 0 &&
+    !request.headers.get('range') &&
+    etagMatches(request.headers.get('if-none-match'), etag)
+  ) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        etag,
+        'cache-control': cacheControl,
+        'x-content-type-options': 'nosniff',
+      },
+    })
+  }
+
   return streamFromB2(
     request,
     env,
@@ -624,10 +700,16 @@ async function handleStreamAudio(request: Request, env: WorkerEnv, rawId: string
     undefined,
     true,
     { route: 'audio', songId: id },
+    etag,
   )
 }
 
-async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string): Promise<Response> {
+async function handleStreamCover(
+  request: Request,
+  env: WorkerEnv,
+  rawId: string,
+  ctx: ExecutionContext,
+): Promise<Response> {
   const id = decodeId(rawId)
   if (!id) {
     return jsonResponse({ error: 'Not found' }, 404)
@@ -643,12 +725,55 @@ async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string
     return jsonResponse({ error: 'Not found' }, 404)
   }
 
+  const coverVersion = getCoverVersion(row)
+  if (!coverVersion) {
+    return jsonResponse({ error: 'Not found' }, 404)
+  }
+
+  const url = new URL(request.url)
+  const matchesVersion = url.searchParams.get('v') === coverVersion
+  const etag = `"cv-${coverVersion}"`
+  const cacheControl =
+    row.hidden === 1
+      ? 'private, no-store'
+      : matchesVersion
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=300'
+
+  // Answer conditional requests directly from D1 metadata without hitting B2.
+  if (row.hidden === 0 && etagMatches(request.headers.get('if-none-match'), etag)) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        etag,
+        'cache-control': cacheControl,
+        'x-content-type-options': 'nosniff',
+      },
+    })
+  }
+
+  // Use Cloudflare edge cache for public versioned covers (after the D1 visibility check).
+  const canUseEdgeCache = row.hidden === 0 && matchesVersion && request.method === 'GET'
+  const cacheKeyUrl = new URL(request.url)
+  cacheKeyUrl.search = `?v=${coverVersion}`
+  const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' })
+  if (canUseEdgeCache) {
+    try {
+      const cache = caches.default
+      const cached = await cache.match(cacheKey)
+      if (cached) {
+        return cached
+      }
+    } catch {
+      // Edge cache unavailable in some local environments; continue to B2.
+    }
+  }
+
   const upstreamMethod = request.method === 'HEAD' ? 'HEAD' : 'GET'
   let upstream: Response
   try {
     upstream = await fetchB2Object(env, row.cover_key, {
       method: upstreamMethod,
-      ifNoneMatch: request.headers.get('if-none-match'),
     })
   } catch (err: unknown) {
     logServerError('b2_fetch_throw', {
@@ -659,21 +784,9 @@ async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string
     return jsonResponse({ error: 'Failed to fetch cover' }, 502)
   }
 
-  const cacheControl = row.hidden === 1 ? 'private, no-store' : 'public, max-age=300'
   if (upstream.status === 404) {
     logServerError('b2_object_missing', { route: 'cover', songId: id, status: 404 })
     return jsonResponse({ error: 'Not found' }, 404)
-  }
-  if (upstream.status === 304) {
-    const notModifiedHeaders = new Headers({
-      'cache-control': cacheControl,
-      'x-content-type-options': 'nosniff',
-    })
-    const etag = upstream.headers.get('etag')
-    if (etag) {
-      notModifiedHeaders.set('etag', etag)
-    }
-    return new Response(null, { status: 304, headers: notModifiedHeaders })
   }
   if (!upstream.ok) {
     const s3Code = await safeReadS3ErrorCode(upstream)
@@ -689,18 +802,27 @@ async function handleStreamCover(request: Request, env: WorkerEnv, rawId: string
   const headers = new Headers({
     'content-type': getCoverContentType(row.cover_key, upstream.headers.get('content-type')),
     'cache-control': cacheControl,
+    etag,
     'x-content-type-options': 'nosniff',
   })
-  for (const headerName of ['content-length', 'etag', 'last-modified']) {
+  for (const headerName of ['content-length', 'last-modified']) {
     const value = upstream.headers.get(headerName)
     if (value) {
       headers.set(headerName, value)
     }
   }
-  return new Response(upstreamMethod === 'HEAD' ? null : upstream.body, {
+  const response = new Response(upstreamMethod === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     headers,
   })
+  if (canUseEdgeCache && response.status === 200) {
+    try {
+      ctx.waitUntil(caches.default.put(cacheKey, response.clone()))
+    } catch {
+      // Ignore edge cache write errors.
+    }
+  }
+  return response
 }
 
 async function handleDownloadSong(request: Request, env: WorkerEnv, rawId: string): Promise<Response> {
@@ -1485,7 +1607,7 @@ async function handleDeleteSong(env: WorkerEnv, rawId: string): Promise<Response
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const { pathname } = url
     const method = request.method
@@ -1587,7 +1709,7 @@ export default {
 
     const coverMatch = /^\/api\/songs\/([^/]+)\/cover$/.exec(pathname)
     if (coverMatch && isRead) {
-      return handleStreamCover(request, env, coverMatch[1])
+      return handleStreamCover(request, env, coverMatch[1], ctx)
     }
 
     const downloadMatch = /^\/api\/songs\/([^/]+)\/download$/.exec(pathname)

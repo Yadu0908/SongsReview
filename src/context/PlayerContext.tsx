@@ -80,6 +80,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [shuffleOrder, setShuffleOrder] = useState<string[]>([])
   const [currentSongId, setCurrentSongId] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isBuffering, setIsBuffering] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
   const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
@@ -195,8 +196,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           audio.dataset.songId = song.id
           audio.load()
         }
+        setIsBuffering(true)
         const playPromise = audio.play()
         if (playPromise === undefined) {
+          setIsBuffering(false)
           return
         }
         playPromise
@@ -206,6 +209,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             }
             retryCountRef.current = 0
             setIsPlaying(true)
+            setIsBuffering(false)
             setPlaybackError(null)
             setAutoplayBlocked(false)
           })
@@ -219,6 +223,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             }
             if (name === 'NotAllowedError') {
               setIsPlaying(false)
+              setIsBuffering(false)
               setPlaybackError(null)
               setAutoplayBlocked(true)
               return
@@ -233,6 +238,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               return
             }
             setIsPlaying(false)
+            setIsBuffering(false)
             setAutoplayBlocked(false)
             setPlaybackError('Could not play this audio file in your browser.')
           })
@@ -482,6 +488,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audioRef.current.load()
         setCurrentSongId(null)
         setIsPlaying(false)
+        setIsBuffering(false)
         setIsExpanded(false)
         setAutoplayBlocked(false)
         setCurrentTime(0)
@@ -589,6 +596,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       return
     }
     setIsPlaying(false)
+    setIsBuffering(false)
     setAutoplayBlocked(false)
     setPlaybackError('Could not play this audio file in your browser.')
   }
@@ -599,6 +607,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       upNext,
       currentSong,
       isPlaying,
+      isBuffering,
       isExpanded,
       autoplayBlocked,
       duration,
@@ -629,6 +638,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       upNext,
       currentSong,
       isPlaying,
+      isBuffering,
       isExpanded,
       autoplayBlocked,
       duration,
@@ -667,9 +677,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onDurationChange={handleLoadedMetadata}
-        onPause={() => setIsPlaying(false)}
+        onWaiting={() => {
+          if (currentSongId) {
+            setIsBuffering(true)
+          }
+        }}
+        onCanPlay={() => setIsBuffering(false)}
+        onPlaying={() => {
+          setIsBuffering(false)
+          setIsPlaying(true)
+        }}
+        onPause={() => {
+          setIsBuffering(false)
+          setIsPlaying(false)
+        }}
         onPlay={() => setIsPlaying(true)}
-        onEnded={handleEnded}
+        onEnded={() => {
+          setIsBuffering(false)
+          handleEnded()
+        }}
         onError={handleAudioError}
         hidden
       />

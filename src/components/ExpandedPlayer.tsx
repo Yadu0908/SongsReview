@@ -54,6 +54,7 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     currentSong,
     upNext,
     isPlaying,
+    isBuffering,
     autoplayBlocked,
     duration,
     volume,
@@ -409,7 +410,7 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
                     whileHover={{ scale: 1.05 }}
                     transition={SPRING_SNAPPY}
                   >
-                    <PlayPauseIcon isPlaying={isPlaying} size={26} />
+                    <PlayPauseIcon isPlaying={isPlaying} isLoading={isBuffering} size={26} />
                   </m.button>
 
                   <m.button

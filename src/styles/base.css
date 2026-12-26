@@ -350,6 +350,51 @@ button:disabled {
   animation: srw-pulse 1.5s var(--ease-in-out) infinite;
 }
 
+.cover-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-paper-2);
+}
+
+.cover-frame__skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+.cover-frame__img {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.cover-frame__img.is-loaded {
+  opacity: 1;
+}
+
+@keyframes srw-spin-icon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.srw-spin-icon {
+  animation: srw-spin-icon 0.75s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srw-spin-icon {
+    animation: none;
+  }
+}
+
 /* Scoped cross-fade applied briefly only when switching themes */
 html.is-theme-switching body,
 html.is-theme-switching .sidebar,

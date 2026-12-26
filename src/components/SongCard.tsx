@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Song } from '../types/song.ts'
 import { formatUploadDate } from '../utils/format.ts'
 import { EASE_OUT_MED, SPRING_SNAPPY, STAGGER_STEP, VIEWPORT_ONCE } from '../utils/motionPresets.ts'
+import { CoverImage } from './CoverImage.tsx'
 import { Equaliser } from './Equaliser.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
@@ -11,6 +12,7 @@ interface SongCardProps {
   index?: number
   isCurrent?: boolean
   isPlaying?: boolean
+  isBuffering?: boolean
   onPlay?: (song: Song) => void
 }
 
@@ -19,6 +21,7 @@ export function SongCard({
   index = 0,
   isCurrent = false,
   isPlaying = false,
+  isBuffering = false,
   onPlay,
 }: SongCardProps) {
   const showPause = isCurrent && isPlaying
@@ -43,7 +46,7 @@ export function SongCard({
           className="song-card__cover-link"
           aria-label={`Open ${song.title}`}
         >
-          <img
+          <CoverImage
             src={song.coverUrl}
             alt={`Cover art for ${song.title}`}
             className="song-card__cover"
@@ -64,7 +67,7 @@ export function SongCard({
             whileHover={{ scale: 1.06 }}
             transition={SPRING_SNAPPY}
           >
-            <PlayPauseIcon isPlaying={showPause} size={17} />
+            <PlayPauseIcon isPlaying={showPause} isLoading={isCurrent && isBuffering} size={17} />
           </m.button>
         ) : null}
       </div>

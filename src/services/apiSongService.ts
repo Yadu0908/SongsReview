@@ -11,6 +11,7 @@ import type {
 } from '../types/song.ts'
 import { generateCoverArt } from '../utils/coverArt.ts'
 import { getAudioFormat } from '../utils/format.ts'
+import { compressCoverImage } from '../utils/imageCompress.ts'
 
 interface ApiSongPayload {
   id: string
@@ -295,7 +296,8 @@ export const apiSongService = {
   async upload(input: UploadSongInput, options?: UploadRequestOptions): Promise<Song> {
     const audioFormat = getAudioFormat(input.audioFile)
     const audioContentType = audioFormat === 'FLAC' ? 'audio/flac' : 'audio/wav'
-    const coverContentType = input.coverFile ? inferCoverMime(input.coverFile) : null
+    const optimizedCover = input.coverFile ? await compressCoverImage(input.coverFile) : null
+    const coverContentType = optimizedCover ? inferCoverMime(optimizedCover) : null
     const durationSeconds = await readAudioDuration(input.audioFile)
 
     if (options?.signal?.aborted) {
@@ -318,7 +320,7 @@ export const apiSongService = {
         audioSizeBytes: input.audioFile.size,
         durationSeconds,
         coverContentType,
-        coverSizeBytes: input.coverFile ? input.coverFile.size : 0,
+        coverSizeBytes: optimizedCover ? optimizedCover.size : 0,
       }),
     })
     if (!createRes.ok) {
@@ -326,7 +328,7 @@ export const apiSongService = {
     }
     const { uploadId } = (await createRes.json()) as { uploadId: string }
 
-    const totalBytes = input.audioFile.size + (input.coverFile ? input.coverFile.size : 0)
+    const totalBytes = input.audioFile.size + (optimizedCover ? optimizedCover.size : 0)
     let uploadedAudio = 0
     let uploadedCover = 0
     const emitProgress = () => {
@@ -349,10 +351,10 @@ export const apiSongService = {
         },
       )
 
-      if (input.coverFile && coverContentType) {
+      if (optimizedCover && coverContentType) {
         await uploadBlobWithProgress(
           `/api/admin/uploads/${encodeURIComponent(uploadId)}/cover`,
-          input.coverFile,
+          optimizedCover,
           coverContentType,
           options?.signal,
           (loaded) => {
@@ -405,7 +407,8 @@ export const apiSongService = {
     let updated = mapApiSong((await response.json()) as ApiSongPayload)
 
     if (input.coverFile) {
-      const coverMime = inferCoverMime(input.coverFile)
+      const optimizedCover = await compressCoverImage(input.coverFile)
+      const coverMime = inferCoverMime(optimizedCover)
       const coverRes = await fetch(`/api/admin/songs/${encodedId}/cover`, {
         method: 'PUT',
         credentials: 'same-origin',
@@ -413,7 +416,7 @@ export const apiSongService = {
           'content-type': coverMime,
           accept: 'application/json',
         },
-        body: input.coverFile,
+        body: optimizedCover,
       })
       if (!coverRes.ok) {
         throw new Error(await readErrorMessage(coverRes, 'Could not upload cover image.'))

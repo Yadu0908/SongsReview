@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Download, Link2, Play, RotateCcw } from 'lucide-react
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { CoverImage } from '../components/CoverImage.tsx'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { RevealSection } from '../components/RevealSection.tsx'
@@ -23,6 +24,7 @@ export function SongDetailPage() {
   const {
     currentSong,
     isPlaying,
+    isBuffering,
     autoplayBlocked,
     playbackError,
     playSong,
@@ -99,10 +101,11 @@ export function SongDetailPage() {
           <div className={showPause ? 'detail-hero is-playing' : 'detail-hero'}>
             <div className="detail-layout">
               <div className="detail-cover-wrap">
-                <img
+                <CoverImage
                   src={song.coverUrl}
                   alt={`Cover art for ${song.title}`}
                   className="detail-cover"
+                  loading="eager"
                   decoding="async"
                   fetchPriority="high"
                   width={400}
@@ -167,7 +170,11 @@ export function SongDetailPage() {
                       whileTap={{ scale: 0.96 }}
                       transition={SPRING_SNAPPY}
                     >
-                      <PlayPauseIcon isPlaying={showPause} size={16} />
+                      <PlayPauseIcon
+                        isPlaying={showPause}
+                        isLoading={isCurrentSong && isBuffering}
+                        size={16}
+                      />
                       <span>{showPause ? 'Pause' : 'Play'}</span>
                     </m.button>
                   )}
@@ -250,6 +257,7 @@ export function SongDetailPage() {
                       index={idx}
                       isCurrent={currentSong?.id === item.id}
                       isPlaying={isPlaying}
+                      isBuffering={isBuffering}
                       onPlay={(selected) => playSong(selected, orderedQueue)}
                     />
                   ))}

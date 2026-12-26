@@ -35,7 +35,7 @@ export function downloadSong(song: Song): void {
   if (!song.allowDownload) {
     return
   }
-  const isApiAudio = /^\/api\/songs\/[^/]+\/audio$/.test(song.audioUrl)
+  const isApiAudio = /^\/api\/songs\/[^/]+\/audio(?:\?.*)?$/.test(song.audioUrl)
   const link = document.createElement('a')
   link.href = isApiAudio ? `/api/songs/${encodeURIComponent(song.id)}/download` : song.audioUrl
   link.download = buildDownloadFileName(song)

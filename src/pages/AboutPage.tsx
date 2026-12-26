@@ -3,6 +3,7 @@ import { useReducedMotion, useScroll, useTransform } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CoverImage } from '../components/CoverImage.tsx'
 import { Marquee } from '../components/Marquee.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { RevealSection } from '../components/RevealSection.tsx'
@@ -68,7 +69,7 @@ export function AboutPage() {
   )
   const prefersReduced = useReducedMotion()
   const { data: songs } = useSongs(false)
-  const { currentSong, isPlaying, playSong } = usePlayer()
+  const { currentSong, isPlaying, isBuffering, playSong } = usePlayer()
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 56rem)')
@@ -267,7 +268,7 @@ export function AboutPage() {
                   className="poster-vinyl-sleeve"
                   aria-label={`Open ${latestSong.title}`}
                 >
-                  <img
+                  <CoverImage
                     src={latestSong.coverUrl}
                     alt={`Cover art for ${latestSong.title}`}
                     className="poster-vinyl-sleeve__img"
@@ -305,7 +306,11 @@ export function AboutPage() {
                   whileHover={{ scale: 1.03 }}
                   transition={SPRING_SNAPPY}
                 >
-                  <PlayPauseIcon isPlaying={isLatestPlaying} size={20} />
+                  <PlayPauseIcon
+                    isPlaying={isLatestPlaying}
+                    isLoading={isLatestCurrent && isBuffering}
+                    size={20}
+                  />
                   <span>{isLatestPlaying ? 'PAUSE' : 'PLAY'}</span>
                 </m.button>
               </div>

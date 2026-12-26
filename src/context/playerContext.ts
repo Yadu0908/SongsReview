@@ -8,6 +8,7 @@ export interface PlayerContextValue {
   upNext: Song[]
   currentSong: Song | null
   isPlaying: boolean
+  isBuffering: boolean
   isExpanded: boolean
   autoplayBlocked: boolean
   duration: number

@@ -43,6 +43,7 @@ export function PlayerBar() {
   const {
     currentSong,
     isPlaying,
+    isBuffering,
     isExpanded,
     autoplayBlocked,
     duration,
@@ -319,7 +320,11 @@ export function PlayerBar() {
                 whileTap={{ scale: 0.9 }}
                 transition={SPRING_SNAPPY}
               >
-                <PlayPauseIcon isPlaying={isCornerPlaying} size={17} />
+                <PlayPauseIcon
+                  isPlaying={isCornerPlaying}
+                  isLoading={isCornerShowingCurrent && isBuffering}
+                  size={17}
+                />
               </m.button>
 
               <m.button
@@ -448,7 +453,7 @@ export function PlayerBar() {
               whileHover={currentSong ? { scale: 1.05 } : undefined}
               transition={SPRING_SNAPPY}
             >
-              <PlayPauseIcon isPlaying={isPlaying} size={18} />
+              <PlayPauseIcon isPlaying={isPlaying} isLoading={isBuffering} size={18} />
             </m.button>
 
             <m.button

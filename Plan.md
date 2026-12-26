@@ -117,6 +117,9 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
     - Split `currentTime` into `PlayerTimeContext` / `usePlayerTime()` so 4Hz `timeupdate` ticks only re-render `PlayerBar` and `ExpandedPlayer` (never `AppShell`, pages, or cards).
     - Replaced `.exp-player__surface`'s live `backdrop-filter` (which dropped out inside transformed/dragged ancestors on mobile, letting text bleed through) with solid opaque `var(--color-paper)` + a small blurred cover `<img>` under a near-opaque theme overlay (`0.72` dark / `0.78` light), hid mini/corner player while expanded, and locked scroll on both `html` and `body` (`overscroll-behavior`).
     - On mobile (`<= 48rem`) and low-power devices (`hardwareConcurrency <= 4` or `deviceMemory <= 4`), disabled live `backdrop-filter`, disabled full-screen `feTurbulence` grain overlay (`mix-blend-mode`), replaced JS-driven blurred gradient blobs with a static radial CSS wash, and enabled `content-visibility: auto` on `.songs-section`. Desktop look stays unchanged.
+  - Media caching, loading states & cover compression:
+    - Added deterministic `?v=` versions and D1-derived ETags (`cv-*` / `au-*`) for cover and audio URLs; public versioned covers send `public, max-age=31536000, immutable` and cache at the Cloudflare edge (`caches.default`) after the D1 visibility check; matching `If-None-Match` conditional requests return `304` directly from D1 without calling B2. Hidden/deleted/download-disabled checks always run before cache/304.
+    - Added `CoverImage` shimmer placeholder, `isBuffering` spinner on play buttons (player bar, corner player, expanded player, song page, songs cards, About vinyl block), and client-side cover downscaling/compression (`src/utils/imageCompress.ts`, max `1024px`, WebP/JPEG fallback, skipping GIFs and small files) before upload.
 
 #### [x] Step 4: Real listen stats
 

@@ -1,6 +1,7 @@
 import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { CoverImage } from '../components/CoverImage.tsx'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { Marquee } from '../components/Marquee.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
@@ -16,7 +17,7 @@ import { EASE_OUT_MED, SPRING_SNAPPY, VIEWPORT_ONCE } from '../utils/motionPrese
 
 export function SongsPage() {
   const { data: songs, isLoading, isError, error, refetch } = useSongs(false)
-  const { currentSong, isPlaying, playSong } = usePlayer()
+  const { currentSong, isPlaying, isBuffering, playSong } = usePlayer()
 
   const sections = useMemo(() => {
     if (!songs) {
@@ -95,10 +96,11 @@ export function SongsPage() {
                 className="latest-drop__cover-link"
                 aria-label={`Open ${latestSong.title}`}
               >
-                <img
+                <CoverImage
                   src={latestSong.coverUrl}
                   alt={`Cover art for ${latestSong.title}`}
                   className="latest-drop__cover"
+                  loading="eager"
                   decoding="async"
                   fetchPriority="high"
                   width={400}
@@ -144,7 +146,11 @@ export function SongsPage() {
                   whileTap={{ scale: 0.96 }}
                   transition={SPRING_SNAPPY}
                 >
-                  <PlayPauseIcon isPlaying={isLatestPlaying} size={15} />
+                  <PlayPauseIcon
+                    isPlaying={isLatestPlaying}
+                    isLoading={isLatestCurrent && isBuffering}
+                    size={15}
+                  />
                   <span>{isLatestPlaying ? 'Pause' : 'Play'}</span>
                 </m.button>
                 <Link
@@ -184,6 +190,7 @@ export function SongsPage() {
                       index={cardIndex}
                       isCurrent={currentSong?.id === song.id}
                       isPlaying={isPlaying}
+                      isBuffering={isBuffering}
                       onPlay={(selected) => playSong(selected, flatOrderedSongs)}
                     />
                   ))}
