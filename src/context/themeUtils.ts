@@ -42,5 +42,5 @@ export function pulseThemeTransition(): void {
   themeSwitchTimer = window.setTimeout(() => {
     root.classList.remove('is-theme-switching')
     themeSwitchTimer = null
-  }, 260)
+  }, 220)
 }

@@ -164,17 +164,12 @@ button:disabled {
   transition:
     background-color var(--dur-micro) var(--ease-out),
     border-color var(--dur-micro) var(--ease-out),
-    color var(--dur-micro) var(--ease-out),
-    transform var(--dur-micro) var(--ease-out);
+    color var(--dur-micro) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
   border-color: var(--color-ink);
   background: var(--color-paper-3);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .btn--primary {
@@ -236,17 +231,12 @@ button:disabled {
   transition:
     background-color var(--dur-micro) var(--ease-out),
     color var(--dur-micro) var(--ease-out),
-    border-color var(--dur-micro) var(--ease-out),
-    transform var(--dur-micro) var(--ease-out);
+    border-color var(--dur-micro) var(--ease-out);
 }
 
 .icon-btn:hover:not(:disabled) {
   background: var(--color-paper-3);
   color: var(--color-ink);
-}
-
-.icon-btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .icon-btn--outlined {

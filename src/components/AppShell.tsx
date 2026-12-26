@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
@@ -29,7 +29,10 @@ export function AppShell() {
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 48.0625rem)').matches : true,
   )
   const menuBtnRef = useRef<HTMLButtonElement | null>(null)
+  const scrollPositionsRef = useRef<Map<string, number>>(new Map())
+  const activeKeyRef = useRef<string>('')
   const location = useLocation()
+  const navigationType = useNavigationType()
   const isPosterRoute = location.pathname === '/about'
   const { currentSong } = usePlayer()
   const ambientGlow = useCoverPalette(currentSong)
@@ -63,12 +66,38 @@ export function AppShell() {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
+  // Disable browser auto scroll-restoration while AnimatePresence mode="wait" exits old views.
   useEffect(() => {
-    const mainEl = document.getElementById('main-content')
-    if (mainEl) {
-      mainEl.scrollTop = 0
+    if (!('scrollRestoration' in window.history)) {
+      return
     }
-  }, [location.pathname])
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      window.history.scrollRestoration = previous
+    }
+  }, [])
+
+  // Continuously record window scroll position per history entry key without re-rendering.
+  useEffect(() => {
+    activeKeyRef.current = location.key
+    const onScroll = () => {
+      scrollPositionsRef.current.set(activeKeyRef.current, window.scrollY)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [location.key])
+
+  const handleRouteExitComplete = useCallback(() => {
+    if (navigationType === 'POP') {
+      const saved = scrollPositionsRef.current.get(location.key) ?? 0
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: saved, behavior: 'instant' })
+      })
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [location.key, navigationType])
 
   useEffect(() => {
     if (!isPosterRoute) {
@@ -171,7 +200,7 @@ export function AppShell() {
           tabIndex={-1}
         >
           <div className="app-main__inner">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" initial={false} onExitComplete={handleRouteExitComplete}>
               <m.div
                 key={location.pathname}
                 className="route-view"
