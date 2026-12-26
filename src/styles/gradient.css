@@ -17,7 +17,7 @@
 .live-gradient__blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
+  filter: blur(76px);
   will-change: transform;
 }
 
@@ -120,6 +120,6 @@
 
 @media (max-width: 48rem) {
   .live-gradient__blob {
-    filter: blur(84px);
+    filter: blur(48px);
   }
 }
