@@ -21,7 +21,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { usePlayer } from '../hooks/usePlayer.ts'
+import { usePlayer, usePlayerTime } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { formatDuration } from '../utils/format.ts'
 import {
@@ -45,7 +45,6 @@ export function PlayerBar() {
     isPlaying,
     isExpanded,
     autoplayBlocked,
-    currentTime,
     duration,
     volume,
     isMuted,
@@ -61,6 +60,7 @@ export function PlayerBar() {
     setVolume,
     toggleMute,
   } = usePlayer()
+  const currentTime = usePlayerTime()
 
   const { data: publicSongs } = useSongs(false)
 
@@ -246,6 +246,15 @@ export function PlayerBar() {
     'player-bar',
     currentSong ? 'has-song' : '',
     isPlaying ? 'is-playing' : '',
+    isExpanded ? 'is-obscured' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const cornerClasses = [
+    'corner-player',
+    isCornerPlaying ? 'is-playing' : '',
+    isExpanded ? 'is-obscured' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -258,9 +267,10 @@ export function PlayerBar() {
         <m.aside
           layoutId="player-shell"
           transition={SPRING_LAYOUT}
-          className={isCornerPlaying ? 'corner-player is-playing' : 'corner-player'}
+          className={cornerClasses}
           style={cornerStyle}
           aria-label="Audio player"
+          aria-hidden={isExpanded}
           onClick={handleCornerClick}
         >
           <span className="corner-player__ring" aria-hidden="true" />
@@ -334,6 +344,7 @@ export function PlayerBar() {
           transition={SPRING_LAYOUT}
           className={barClasses}
           aria-label="Audio player"
+          aria-hidden={isExpanded}
           onClick={handleBarClick}
         >
           {/* Draggable edge-hugging seek line */}

@@ -110,6 +110,13 @@
   border-color: var(--color-accent-text);
 }
 
+.player-bar.is-obscured,
+.corner-player.is-obscured {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Draggable top-edge seek line with enlarged hit area, handle, and time preview */
 .player-seek {
   position: absolute;
@@ -669,34 +676,67 @@
 
 /* Ensure old horizontal override is gone */
 
-/* Unified desktop + mobile expanded player sitting transparently over the shared live gradient */
+/* Unified desktop + mobile expanded player with solid opaque base + blurred cover backdrop */
 .exp-player {
   position: fixed;
   inset: 0;
   z-index: var(--z-fullscreen-player);
-  overflow-y: auto;
-  background: transparent;
+  overflow: hidden;
+  background: var(--color-paper);
   color: var(--color-ink);
   touch-action: pan-y;
 }
 
 .exp-player__surface {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  background: var(--glass-scrim);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  overflow: hidden;
+  background: var(--color-paper);
   pointer-events: none;
   z-index: 0;
 }
 
-.exp-player__shell {
+.exp-player__bg-cover {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(36px) saturate(1.25);
+  opacity: 0.44;
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+[data-theme="light"] .exp-player__bg-cover {
+  opacity: 0.28;
+}
+
+.exp-player__bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: oklch(6% 0.004 100 / 0.72);
+  pointer-events: none;
+}
+
+[data-theme="light"] .exp-player__bg-scrim {
+  background: oklch(96% 0.008 82 / 0.78);
+}
+
+.exp-player__scroll {
   position: relative;
   z-index: 1;
-  min-height: 100svh;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.exp-player__shell {
+  min-height: 100%;
   max-width: 1180px;
   margin-inline: auto;
-  padding: var(--space-md) var(--space-xl) var(--space-2xl);
+  padding: var(--space-md) var(--space-xl) calc(var(--space-2xl) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);

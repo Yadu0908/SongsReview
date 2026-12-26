@@ -113,6 +113,10 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
   - Fixed `PlayerContext` comparing relative `song.audioUrl` against absolute `audio.src` (which forced reloads/aborts on play/resume). Added automatic 1x retry + `Retry` buttons (player bar, expanded player, song page), separated `NotAllowedError` (`Tap to play`) and `AbortError` from real errors, set `decoding="sync"` on expanded cover art, and added sanitized server error logging (`status` + S3 `<Code>` only, zero secrets) in `worker/index.ts`.
   - Share links: song page copies `/song/:id`, expanded player copies `/song/:id?view=player` (opens directly in expanded player; closing lands cleanly on `/song/:id` without leaving the tab). Both load and try autoplay, showing a clear "Tap to play" button if blocked, and a friendly "Song unavailable" screen if hidden/deleted.
   - Admin login poster polish: show/hide password toggle, Motion shake on wrong password (respecting reduced motion), rotating funny `401` messages, and distinct `429` (with live `M:SS` countdown) and `5xx` error messages. No auth checks weakened.
+  - Mobile performance & expanded player backdrop fix:
+    - Split `currentTime` into `PlayerTimeContext` / `usePlayerTime()` so 4Hz `timeupdate` ticks only re-render `PlayerBar` and `ExpandedPlayer` (never `AppShell`, pages, or cards).
+    - Replaced `.exp-player__surface`'s live `backdrop-filter` (which dropped out inside transformed/dragged ancestors on mobile, letting text bleed through) with solid opaque `var(--color-paper)` + a small blurred cover `<img>` under a near-opaque theme overlay (`0.72` dark / `0.78` light), hid mini/corner player while expanded, and locked scroll on both `html` and `body` (`overscroll-behavior`).
+    - On mobile (`<= 48rem`) and low-power devices (`hardwareConcurrency <= 4` or `deviceMemory <= 4`), disabled live `backdrop-filter`, disabled full-screen `feTurbulence` grain overlay (`mix-blend-mode`), replaced JS-driven blurred gradient blobs with a static radial CSS wash, and enabled `content-visibility: auto` on `.songs-section`. Desktop look stays unchanged.
 
 #### [x] Step 4: Real listen stats
 

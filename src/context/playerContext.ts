@@ -10,7 +10,6 @@ export interface PlayerContextValue {
   isPlaying: boolean
   isExpanded: boolean
   autoplayBlocked: boolean
-  currentTime: number
   duration: number
   volume: number
   isMuted: boolean

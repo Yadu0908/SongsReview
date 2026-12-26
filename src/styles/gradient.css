@@ -119,7 +119,97 @@
 }
 
 @media (max-width: 48rem) {
-  .live-gradient__blob {
-    filter: blur(48px);
+  /* Disable heavy full-screen grain blend compositing and blob blur on mobile */
+  .app-grain {
+    display: none;
   }
+
+  .live-gradient__layer {
+    inset: 0;
+    will-change: auto;
+  }
+
+  .live-gradient__blob {
+    display: none;
+  }
+
+  .live-gradient__layer {
+    background:
+      radial-gradient(
+        circle at 12% 10%,
+        color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 18%, transparent) 0%,
+        transparent 56%
+      ),
+      radial-gradient(
+        circle at 88% 84%,
+        color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 22%, transparent) 0%,
+        transparent 60%
+      );
+  }
+
+  [data-theme="light"] .live-gradient__layer {
+    background:
+      radial-gradient(
+        circle at 12% 10%,
+        color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 13%, transparent) 0%,
+        transparent 56%
+      ),
+      radial-gradient(
+        circle at 88% 84%,
+        color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 15%, transparent) 0%,
+        transparent 60%
+      );
+  }
+}
+
+/* Low-power mode class toggled on <html> when CPU/RAM is constrained */
+html.is-low-power {
+  --glass-blur: none;
+  --glass-blur-soft: none;
+  --glass-bg: oklch(11% 0.004 100 / 0.94);
+  --glass-bg-strong: oklch(10% 0.004 100 / 0.97);
+  --glass-card-bg: oklch(13% 0.004 100 / 0.92);
+  --glass-card-bg-hover: oklch(17% 0.005 100 / 0.96);
+}
+
+html.is-low-power[data-theme="light"] {
+  --glass-bg: oklch(96.5% 0.008 82 / 0.95);
+  --glass-bg-strong: oklch(96% 0.009 82 / 0.98);
+  --glass-card-bg: oklch(98.5% 0.006 82 / 0.94);
+  --glass-card-bg-hover: oklch(99.5% 0.004 82 / 0.98);
+}
+
+html.is-low-power .app-grain,
+html.is-low-power .live-gradient__blob {
+  display: none;
+}
+
+html.is-low-power .live-gradient__layer {
+  inset: 0;
+  will-change: auto;
+  background:
+    radial-gradient(
+      circle at 12% 10%,
+      color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 18%, transparent) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      circle at 88% 84%,
+      color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 22%, transparent) 0%,
+      transparent 60%
+    );
+}
+
+html.is-low-power[data-theme="light"] .live-gradient__layer {
+  background:
+    radial-gradient(
+      circle at 12% 10%,
+      color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 13%, transparent) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      circle at 88% 84%,
+      color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 15%, transparent) 0%,
+      transparent 60%
+    );
 }

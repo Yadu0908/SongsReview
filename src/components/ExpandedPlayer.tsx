@@ -21,7 +21,7 @@ import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
-import { usePlayer } from '../hooks/usePlayer.ts'
+import { usePlayer, usePlayerTime } from '../hooks/usePlayer.ts'
 import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
@@ -55,7 +55,6 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     upNext,
     isPlaying,
     autoplayBlocked,
-    currentTime,
     duration,
     volume,
     isMuted,
@@ -73,6 +72,7 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     toggleShuffle,
     cycleRepeat,
   } = usePlayer()
+  const currentTime = usePlayerTime()
   const { copiedId, copyError, copySongLink } = useCopyLink()
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -96,8 +96,9 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     closedByPopstateRef.current = false
     closingForNavigationRef.current = false
 
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const root = document.documentElement
+    root.classList.add('is-scroll-locked')
+    document.body.classList.add('is-scroll-locked')
     closeBtnRef.current?.focus()
 
     // Only push a synthetic history entry when opened from the bar; when opened from
@@ -127,7 +128,8 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     window.addEventListener('popstate', handlePopState)
 
     return () => {
-      document.body.style.overflow = previousOverflow
+      root.classList.remove('is-scroll-locked')
+      document.body.classList.remove('is-scroll-locked')
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('popstate', handlePopState)
       if (
@@ -181,7 +183,6 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
     <AnimatePresence>
       {open && currentSong ? (
         <m.div
-          ref={scrollRef}
           key="expanded-player"
           className="exp-player"
           role="dialog"
@@ -198,9 +199,21 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
           dragElastic={{ top: 0.04, bottom: 0.55 }}
           onDragEnd={handleDragEnd}
         >
-          <div className="exp-player__surface" />
+          {/* Opaque backdrop + small blurred cover art (no live backdrop-filter) */}
+          <div className="exp-player__surface" aria-hidden="true">
+            <img
+              src={currentSong.coverUrl}
+              alt=""
+              className="exp-player__bg-cover"
+              width={64}
+              height={64}
+              decoding="async"
+            />
+            <div className="exp-player__bg-scrim" />
+          </div>
 
-          <div className="exp-player__shell">
+          <div ref={scrollRef} className="exp-player__scroll">
+            <div className="exp-player__shell">
             <div
               className="exp-player__handle"
               aria-hidden="true"
@@ -503,6 +516,7 @@ export function ExpandedPlayer({ open, onClose, openedFromQuery = false }: Expan
                   </ul>
                 )}
               </aside>
+            </div>
             </div>
           </div>
         </m.div>

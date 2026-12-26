@@ -5,6 +5,7 @@ import { songService } from '../services/songService.ts'
 import type { Song } from '../types/song.ts'
 import { getAnonymousListenerId } from '../utils/listenerId.ts'
 import { PlayerContext, type RepeatMode } from './playerContext.ts'
+import { PlayerTimeContext } from './playerTimeContext.ts'
 
 const VOLUME_STORAGE_KEY = 'srw-volume'
 const REPEAT_CYCLE: readonly RepeatMode[] = ['off', 'all', 'one']
@@ -600,7 +601,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       isPlaying,
       isExpanded,
       autoplayBlocked,
-      currentTime,
       duration,
       volume,
       isMuted,
@@ -631,7 +631,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       isPlaying,
       isExpanded,
       autoplayBlocked,
-      currentTime,
       duration,
       volume,
       isMuted,
@@ -659,7 +658,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   return (
     <PlayerContext.Provider value={value}>
-      {children}
+      <PlayerTimeContext.Provider value={currentTime}>
+        {children}
+      </PlayerTimeContext.Provider>
       <audio
         ref={audioRef}
         preload="metadata"

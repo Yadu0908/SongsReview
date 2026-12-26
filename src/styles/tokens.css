@@ -227,10 +227,22 @@
     --player-height: 68px;
     --player-bottom-gap: 10px;
     --player-clearance: 90px;
-    --grain-opacity: 0.04;
+
+    /* Mobile: remove expensive live backdrop-filter blur and increase surface opacity */
+    --glass-blur: none;
+    --glass-blur-soft: none;
+    --glass-bg: oklch(11% 0.004 100 / 0.94);
+    --glass-bg-strong: oklch(10% 0.004 100 / 0.97);
+    --glass-card-bg: oklch(13% 0.004 100 / 0.92);
+    --glass-card-bg-hover: oklch(17% 0.005 100 / 0.96);
+    --grain-opacity: 0;
   }
 
   [data-theme="light"] {
-    --grain-opacity: 0.032;
+    --glass-bg: oklch(96.5% 0.008 82 / 0.95);
+    --glass-bg-strong: oklch(96% 0.009 82 / 0.98);
+    --glass-card-bg: oklch(98.5% 0.006 82 / 0.94);
+    --glass-card-bg-hover: oklch(99.5% 0.004 82 / 0.98);
+    --grain-opacity: 0;
   }
 }

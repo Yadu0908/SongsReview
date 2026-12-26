@@ -719,6 +719,13 @@
   }
 }
 
+@media (max-width: 48rem) {
+  .songs-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 320px;
+  }
+}
+
 @media (max-width: 42rem) {
   .latest-drop__content {
     grid-template-columns: minmax(0, 1fr);

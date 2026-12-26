@@ -5,7 +5,7 @@ import {
   useReducedMotion,
 } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useDocumentVisible } from '../hooks/useDocumentVisible.ts'
 import type { CoverGlow } from '../utils/coverArt.ts'
 import { EASE_CROSSFADE } from '../utils/motionPresets.ts'
@@ -14,15 +14,41 @@ interface LiveGradientProps {
   glow: CoverGlow | null
 }
 
+function detectLowPower(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : 8
+  const memory = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 8
+  return cores <= 4 || memory <= 4
+}
+
 /**
  * Single app-wide ambient background rendered behind frosted glass surfaces.
- * Accumulates elapsed drift phase only while visible so blobs pause in place
- * with zero snap when the tab is hidden or reduced motion is enabled.
+ * On desktop, drifts 4 soft blurred blobs via accumulated phase (pauses in place on tab hide).
+ * On mobile (<= 48rem) or low-power devices, skips JS animation frames and renders a static CSS wash.
  */
 export function LiveGradient({ glow }: LiveGradientProps) {
   const isVisible = useDocumentVisible()
   const prefersReduced = useReducedMotion()
-  const shouldDrift = isVisible && !prefersReduced
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 48rem)').matches : false,
+  )
+  const [isLowPower] = useState<boolean>(() => detectLowPower())
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 48rem)')
+    const onChange = () => setIsMobile(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-low-power', isLowPower)
+  }, [isLowPower])
+
+  const shouldDrift = isVisible && !prefersReduced && !isMobile && !isLowPower
   const phaseRef = useRef(0)
 
   const ax = useMotionValue('0%')
@@ -90,22 +116,26 @@ export function LiveGradient({ glow }: LiveGradientProps) {
           exit={{ opacity: 0 }}
           transition={EASE_CROSSFADE}
         >
-          <m.span
-            className="live-gradient__blob live-gradient__blob--a"
-            style={{ x: ax, y: ay, scale: aScale }}
-          />
-          <m.span
-            className="live-gradient__blob live-gradient__blob--b"
-            style={{ x: bx, y: by, scale: bScale }}
-          />
-          <m.span
-            className="live-gradient__blob live-gradient__blob--c"
-            style={{ x: cx, y: cy, scale: cScale }}
-          />
-          <m.span
-            className="live-gradient__blob live-gradient__blob--d"
-            style={{ x: dx, y: dy, scale: dScale }}
-          />
+          {!isMobile ? (
+            <>
+              <m.span
+                className="live-gradient__blob live-gradient__blob--a"
+                style={{ x: ax, y: ay, scale: aScale }}
+              />
+              <m.span
+                className="live-gradient__blob live-gradient__blob--b"
+                style={{ x: bx, y: by, scale: bScale }}
+              />
+              <m.span
+                className="live-gradient__blob live-gradient__blob--c"
+                style={{ x: cx, y: cy, scale: cScale }}
+              />
+              <m.span
+                className="live-gradient__blob live-gradient__blob--d"
+                style={{ x: dx, y: dy, scale: dScale }}
+              />
+            </>
+          ) : null}
         </m.div>
       </AnimatePresence>
     </div>

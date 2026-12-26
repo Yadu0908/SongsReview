@@ -9,6 +9,12 @@ body {
   overflow-x: clip;
 }
 
+html.is-scroll-locked,
+body.is-scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html {
   scrollbar-color: var(--color-rule) var(--color-paper);
   scroll-padding-top: var(--space-xl);
