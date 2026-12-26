@@ -19,7 +19,6 @@ import {
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { formatDuration } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
@@ -52,7 +51,6 @@ export function PlayerBar() {
   const volumeBtnRef = useRef<HTMLButtonElement | null>(null)
   const expandBtnRef = useRef<HTMLButtonElement | null>(null)
   const hoverCloseTimerRef = useRef<number | null>(null)
-  const coverGlow = useCoverPalette(currentSong)
 
   const clearHoverCloseTimer = useCallback(() => {
     if (hoverCloseTimerRef.current !== null) {
@@ -184,12 +182,9 @@ export function PlayerBar() {
     <>
       <footer
         className={barClasses}
-        style={glowStyle(coverGlow)}
         aria-label="Audio player"
         onClick={handleBarClick}
       >
-        <div className="player-bar__glow" aria-hidden="true" />
-
         {/* Draggable edge-hugging seek line */}
         <MiniSeekBar
           currentTime={currentTime}

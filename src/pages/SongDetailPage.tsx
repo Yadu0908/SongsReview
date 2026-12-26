@@ -3,12 +3,10 @@ import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
-import { LiveGradient } from '../components/LiveGradient.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
-import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSong, useSongs } from '../hooks/useSongs.ts'
 import { downloadSong } from '../utils/download.ts'
@@ -21,8 +19,6 @@ export function SongDetailPage() {
   const { data: publicSongs } = useSongs(false)
   const { currentSong, isPlaying, playSong } = usePlayer()
   const { copiedId, copyError, copySongLink } = useCopyLink()
-
-  const coverGlow = useCoverPalette(song)
 
   const orderedQueue = useMemo(() => {
     if (!publicSongs) {
@@ -77,11 +73,7 @@ export function SongDetailPage() {
 
       {!isLoading && !isError && song ? (
         <>
-          <div
-            className={showPause ? 'detail-hero is-playing' : 'detail-hero'}
-            style={glowStyle(coverGlow)}
-          >
-            <LiveGradient glow={coverGlow} variant="hero" />
+          <div className={showPause ? 'detail-hero is-playing' : 'detail-hero'}>
             <div className="detail-layout">
               <div className="detail-cover-wrap">
                 <img

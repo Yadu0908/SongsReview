@@ -4,14 +4,16 @@ import type { CSSProperties } from 'react'
 import { useDocumentVisible } from '../hooks/useDocumentVisible.ts'
 import type { CoverGlow } from '../utils/coverArt.ts'
 
-export type LiveGradientVariant = 'app' | 'hero' | 'player'
-
 interface LiveGradientProps {
   glow: CoverGlow | null
-  variant: LiveGradientVariant
 }
 
-export function LiveGradient({ glow, variant }: LiveGradientProps) {
+/**
+ * Single app-wide ambient background rendered behind all frosted glass surfaces.
+ * Uses 4 oversized soft blurred circular blobs drifting on transform only,
+ * pausing automatically when the tab is hidden or reduced motion is preferred.
+ */
+export function LiveGradient({ glow }: LiveGradientProps) {
   const isVisible = useDocumentVisible()
   const prefersReduced = useReducedMotion()
   const shouldDrift = isVisible && !prefersReduced
@@ -22,14 +24,12 @@ export function LiveGradient({ glow, variant }: LiveGradientProps) {
         '--lg-a': glow.primary,
         '--lg-b': glow.secondary,
         '--lg-c': glow.soft,
+        '--lg-d': glow.primary,
       } as CSSProperties)
     : undefined
 
   return (
-    <div
-      className={`live-gradient live-gradient--${variant}`}
-      aria-hidden="true"
-    >
+    <div className="live-gradient" aria-hidden="true">
       <AnimatePresence mode="sync" initial={false}>
         <m.div
           key={layerKey}
@@ -38,23 +38,23 @@ export function LiveGradient({ glow, variant }: LiveGradientProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         >
           <m.span
             className="live-gradient__blob live-gradient__blob--a"
             animate={
               shouldDrift
                 ? {
-                    x: ['0%', '9%', '-5%', '0%'],
-                    y: ['0%', '7%', '-4%', '0%'],
-                    scale: [1, 1.12, 0.96, 1],
+                    x: ['0%', '14%', '-6%', '0%'],
+                    y: ['0%', '10%', '-5%', '0%'],
+                    scale: [1, 1.12, 0.95, 1],
                   }
                 : { x: '0%', y: '0%', scale: 1 }
             }
             transition={
               shouldDrift
-                ? { duration: 18, repeat: Infinity, ease: 'easeInOut' }
-                : { duration: 0.25 }
+                ? { duration: 24, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.3 }
             }
           />
           <m.span
@@ -62,16 +62,16 @@ export function LiveGradient({ glow, variant }: LiveGradientProps) {
             animate={
               shouldDrift
                 ? {
-                    x: ['0%', '-10%', '6%', '0%'],
-                    y: ['0%', '-6%', '8%', '0%'],
-                    scale: [1, 0.94, 1.14, 1],
+                    x: ['0%', '-12%', '8%', '0%'],
+                    y: ['0%', '-8%', '10%', '0%'],
+                    scale: [1, 0.92, 1.14, 1],
                   }
                 : { x: '0%', y: '0%', scale: 1 }
             }
             transition={
               shouldDrift
-                ? { duration: 22, repeat: Infinity, ease: 'easeInOut' }
-                : { duration: 0.25 }
+                ? { duration: 28, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.3 }
             }
           />
           <m.span
@@ -79,16 +79,33 @@ export function LiveGradient({ glow, variant }: LiveGradientProps) {
             animate={
               shouldDrift
                 ? {
-                    x: ['0%', '6%', '-8%', '0%'],
-                    y: ['0%', '-9%', '5%', '0%'],
-                    scale: [1, 1.1, 0.95, 1],
+                    x: ['0%', '9%', '-11%', '0%'],
+                    y: ['0%', '-12%', '6%', '0%'],
+                    scale: [1, 1.08, 0.92, 1],
                   }
                 : { x: '0%', y: '0%', scale: 1 }
             }
             transition={
               shouldDrift
-                ? { duration: 26, repeat: Infinity, ease: 'easeInOut' }
-                : { duration: 0.25 }
+                ? { duration: 32, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.3 }
+            }
+          />
+          <m.span
+            className="live-gradient__blob live-gradient__blob--d"
+            animate={
+              shouldDrift
+                ? {
+                    x: ['0%', '-8%', '10%', '0%'],
+                    y: ['0%', '12%', '-8%', '0%'],
+                    scale: [1, 1.15, 0.94, 1],
+                  }
+                : { x: '0%', y: '0%', scale: 1 }
+            }
+            transition={
+              shouldDrift
+                ? { duration: 36, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.3 }
             }
           />
         </m.div>

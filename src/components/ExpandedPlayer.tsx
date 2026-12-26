@@ -16,13 +16,11 @@ import { AnimatePresence, type PanInfo } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { downloadSong } from '../utils/download.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
-import { LiveGradient } from './LiveGradient.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
 interface ExpandedPlayerProps {
@@ -74,7 +72,6 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
   const closingForNavigationRef = useRef(false)
   const pushedHistoryRef = useRef(false)
   const isMobile = useIsMobileViewport()
-  const coverGlow = useCoverPalette(currentSong)
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -168,7 +165,6 @@ export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
           dragElastic={{ top: 0.04, bottom: 0.55 }}
           onDragEnd={handleDragEnd}
         >
-          <LiveGradient glow={coverGlow} variant="player" />
           <div className="exp-player__surface" />
 
           <div className="exp-player__shell">

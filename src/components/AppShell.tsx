@@ -70,7 +70,7 @@ export function AppShell() {
 
   return (
     <div className={collapsed ? 'app-shell is-sidebar-collapsed' : 'app-shell'}>
-      <LiveGradient glow={ambientGlow} variant="app" />
+      <LiveGradient glow={ambientGlow} />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

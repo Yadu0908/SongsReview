@@ -107,32 +107,7 @@
 }
 
 .player-bar.is-playing {
-  border-color: color-mix(in oklab, var(--glow-a, var(--color-accent)) 45%, var(--color-rule));
-}
-
-.player-bar__glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0.6;
-  background:
-    radial-gradient(
-      ellipse 46% 180% at 8% 50%,
-      color-mix(in oklab, var(--glow-a, var(--color-glow-default-a)) 26%, transparent),
-      transparent 75%
-    ),
-    radial-gradient(
-      ellipse 40% 170% at 92% 50%,
-      color-mix(in oklab, var(--glow-b, var(--color-glow-default-b)) 26%, transparent),
-      transparent 78%
-    );
-  transition: opacity var(--dur-med) var(--ease-out);
-}
-
-.player-bar.is-playing .player-bar__glow {
-  opacity: 0.95;
+  border-color: color-mix(in oklab, var(--color-accent) 42%, var(--color-rule));
 }
 
 /* Draggable top-edge seek line with enlarged hit area, handle, and time preview */

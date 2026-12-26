@@ -80,8 +80,10 @@
   --color-accent-ink: oklch(18% 0.03 62);
   --color-focus: oklch(82% 0.095 68);
 
-  --color-glow-default-a: oklch(82% 0.095 68);
-  --color-glow-default-b: oklch(42% 0.055 245);
+  --color-glow-default-a: oklch(72% 0.105 68);
+  --color-glow-default-b: oklch(46% 0.085 245);
+  --color-glow-default-c: oklch(44% 0.075 205);
+  --color-glow-default-d: oklch(38% 0.065 30);
 
   --color-error: oklch(72% 0.16 27);
   --color-error-soft: oklch(23% 0.055 27);
@@ -129,8 +131,10 @@
   --color-accent-ink: oklch(98% 0.006 85);
   --color-focus: oklch(46% 0.09 190);
 
-  --color-glow-default-a: oklch(54% 0.08 190);
-  --color-glow-default-b: oklch(76% 0.055 82);
+  --color-glow-default-a: oklch(68% 0.09 190);
+  --color-glow-default-b: oklch(82% 0.075 78);
+  --color-glow-default-c: oklch(76% 0.065 225);
+  --color-glow-default-d: oklch(84% 0.055 45);
 
   --color-error: oklch(47% 0.17 27);
   --color-error-soft: oklch(94.5% 0.032 27);

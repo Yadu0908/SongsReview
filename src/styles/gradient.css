@@ -1,128 +1,100 @@
+/* Single app-wide fixed ambient layer — oversized soft blurred circles prevent rectangular clipping */
 .live-gradient {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
-}
-
-.live-gradient--app {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
+  background: var(--color-paper);
 }
 
 .live-gradient__layer {
   position: absolute;
-  inset: -12%;
+  inset: -18%;
   will-change: opacity;
 }
 
 .live-gradient__blob {
   position: absolute;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
+  filter: blur(110px);
   will-change: transform;
 }
 
 .live-gradient__blob--a {
-  top: -8%;
-  left: -4%;
-  width: 58%;
-  height: 62%;
+  top: -12%;
+  left: -8%;
+  width: 62vmax;
+  height: 62vmax;
   background: radial-gradient(
     circle,
     var(--lg-a, var(--color-glow-default-a)) 0%,
-    transparent 68%
+    color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 45%, transparent) 38%,
+    transparent 74%
   );
+  opacity: 0.3;
 }
 
 .live-gradient__blob--b {
-  right: -6%;
-  bottom: -10%;
-  width: 62%;
-  height: 64%;
+  right: -12%;
+  bottom: -16%;
+  width: 66vmax;
+  height: 66vmax;
   background: radial-gradient(
     circle,
     var(--lg-b, var(--color-glow-default-b)) 0%,
-    transparent 70%
+    color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 42%, transparent) 40%,
+    transparent 75%
   );
+  opacity: 0.42;
 }
 
 .live-gradient__blob--c {
-  top: 24%;
-  left: 34%;
-  width: 48%;
-  height: 52%;
+  top: 18%;
+  right: 16%;
+  width: 48vmax;
+  height: 48vmax;
   background: radial-gradient(
     circle,
-    var(--lg-c, var(--color-glow-default-a)) 0%,
-    transparent 72%
+    var(--lg-c, var(--color-glow-default-c)) 0%,
+    color-mix(in oklab, var(--lg-c, var(--color-glow-default-c)) 38%, transparent) 40%,
+    transparent 76%
   );
+  opacity: 0.24;
 }
 
-/* Dark theme atmospheric intensities */
-.live-gradient--app .live-gradient__blob--a {
-  opacity: 0.14;
-}
-.live-gradient--app .live-gradient__blob--b {
-  opacity: 0.18;
-}
-.live-gradient--app .live-gradient__blob--c {
-  opacity: 0.08;
-}
-
-.live-gradient--hero .live-gradient__blob--a {
-  opacity: 0.34;
-}
-.live-gradient--hero .live-gradient__blob--b {
-  opacity: 0.42;
-}
-.live-gradient--hero .live-gradient__blob--c {
+.live-gradient__blob--d {
+  bottom: 6%;
+  left: 14%;
+  width: 46vmax;
+  height: 46vmax;
+  background: radial-gradient(
+    circle,
+    var(--lg-d, var(--color-glow-default-d)) 0%,
+    color-mix(in oklab, var(--lg-d, var(--color-glow-default-d)) 35%, transparent) 38%,
+    transparent 76%
+  );
   opacity: 0.2;
 }
 
-.live-gradient--player .live-gradient__blob--a {
-  opacity: 0.42;
-}
-.live-gradient--player .live-gradient__blob--b {
-  opacity: 0.48;
-}
-.live-gradient--player .live-gradient__blob--c {
-  opacity: 0.24;
-}
-
-/* Light theme — softer tinted washes so dark ink stays crisp */
-[data-theme="light"] .live-gradient--app .live-gradient__blob--a {
-  opacity: 0.1;
-}
-[data-theme="light"] .live-gradient--app .live-gradient__blob--b {
-  opacity: 0.12;
-}
-[data-theme="light"] .live-gradient--app .live-gradient__blob--c {
-  opacity: 0.06;
-}
-
-[data-theme="light"] .live-gradient--hero .live-gradient__blob--a {
+/* Softer ambient wash in light theme so dark ink stays effortless to read */
+[data-theme="light"] .live-gradient__blob--a {
   opacity: 0.22;
 }
-[data-theme="light"] .live-gradient--hero .live-gradient__blob--b {
-  opacity: 0.24;
-}
-[data-theme="light"] .live-gradient--hero .live-gradient__blob--c {
-  opacity: 0.14;
-}
 
-[data-theme="light"] .live-gradient--player .live-gradient__blob--a {
+[data-theme="light"] .live-gradient__blob--b {
   opacity: 0.26;
 }
-[data-theme="light"] .live-gradient--player .live-gradient__blob--b {
-  opacity: 0.28;
-}
-[data-theme="light"] .live-gradient--player .live-gradient__blob--c {
+
+[data-theme="light"] .live-gradient__blob--c {
   opacity: 0.16;
 }
 
-/* Ensure main content sits cleanly above app-level ambient gradient */
+[data-theme="light"] .live-gradient__blob--d {
+  opacity: 0.14;
+}
+
+/* Ensure app chrome layers above the ambient background */
 .app-shell__content {
   position: relative;
   z-index: var(--z-base);
@@ -131,5 +103,11 @@
 @media (min-width: 48.0625rem) {
   .sidebar {
     z-index: var(--z-raised);
+  }
+}
+
+@media (max-width: 48rem) {
+  .live-gradient__blob {
+    filter: blur(84px);
   }
 }

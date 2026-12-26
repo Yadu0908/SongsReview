@@ -2,11 +2,9 @@ import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
-import { LiveGradient } from '../components/LiveGradient.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
-import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
@@ -30,7 +28,6 @@ export function SongsPage() {
   )
 
   const latestSong = flatOrderedSongs[0] ?? null
-  const latestGlow = useCoverPalette(latestSong)
   const isLatestCurrent = latestSong !== null && currentSong?.id === latestSong.id
   const isLatestPlaying = isLatestCurrent && isPlaying
 
@@ -84,12 +81,10 @@ export function SongsPage() {
 
           <m.article
             className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
-            style={glowStyle(latestGlow)}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={EASE_OUT_MED}
           >
-            <LiveGradient glow={latestGlow} variant="hero" />
             <div className="latest-drop__content">
               <Link
                 to={`/song/${encodeURIComponent(latestSong.id)}`}
