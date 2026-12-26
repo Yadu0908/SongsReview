@@ -211,8 +211,8 @@ function AdminLoginScreen({
   }
 
   return (
-    <section className="admin-page" aria-labelledby="admin-login-heading">
-      <div className="page-header">
+    <section className="admin-page admin-page--login" aria-labelledby="admin-login-heading">
+      <div className="page-header admin-login-header">
         <div>
           <span className="admin-login-marker">Restricted booth</span>
           <h1 id="admin-login-heading" className="admin-login-heading">
