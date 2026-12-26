@@ -29,6 +29,7 @@ export function AppShell() {
   )
   const menuBtnRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
+  const isPosterRoute = location.pathname === '/about'
   const { currentSong } = usePlayer()
   const ambientGlow = useCoverPalette(currentSong)
 
@@ -69,7 +70,15 @@ export function AppShell() {
   }, [location.pathname])
 
   return (
-    <div className={collapsed ? 'app-shell is-sidebar-collapsed' : 'app-shell'}>
+    <div
+      className={[
+        'app-shell',
+        collapsed ? 'is-sidebar-collapsed' : '',
+        isPosterRoute ? 'is-poster' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <LiveGradient glow={ambientGlow} />
       <a className="skip-link" href="#main-content">
         Skip to content
@@ -107,7 +116,11 @@ export function AppShell() {
           <span className="mobile-topbar__spacer" aria-hidden="true" />
         </header>
 
-        <main id="main-content" className="app-main" tabIndex={-1}>
+        <main
+          id="main-content"
+          className={isPosterRoute ? 'app-main is-poster' : 'app-main'}
+          tabIndex={-1}
+        >
           <div className="app-main__inner">
             <AnimatePresence mode="wait" initial={false}>
               <m.div

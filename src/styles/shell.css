@@ -17,6 +17,10 @@
   padding: var(--space-lg) var(--space-xl) calc(var(--player-clearance) + var(--space-xl));
 }
 
+.app-main.is-poster {
+  padding: 0;
+}
+
 .app-main:focus {
   outline: none;
 }
@@ -263,7 +267,7 @@
 }
 
 @media (max-width: 60rem) {
-  .app-main {
+  .app-main:not(.is-poster) {
     padding: var(--space-lg) var(--space-lg) calc(var(--player-clearance) + var(--space-xl));
   }
 }
@@ -277,7 +281,11 @@
     display: flex;
   }
 
-  .app-main {
+  .app-main.is-poster {
+    padding: var(--topbar-height) 0 0;
+  }
+
+  .app-main:not(.is-poster) {
     padding: calc(var(--topbar-height) + var(--space-md)) var(--space-md)
       calc(var(--player-clearance) + var(--space-lg));
   }

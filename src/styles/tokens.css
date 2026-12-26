@@ -45,11 +45,22 @@
   --player-clearance: 96px;
   --container-max: 100%;
 
-  --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anton", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-poster-body: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-marker: "Permanent Marker", cursive;
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;
-  --tracking-display: -0.03em;
-  --display-weight: 500;
+  --tracking-display: 0.01em;
+  --display-weight: 400;
+
+  /* Always-dark underground poster palette (/about) */
+  --poster-bg: #080807;
+  --poster-surface: #121210;
+  --poster-ink: #f4f1ea;
+  --poster-muted: #b5b2a6;
+  --poster-rule: #2e2e28;
+  --poster-accent: #d7ff3f;
+  --poster-accent-ink: #080807;
 
   --radius-part: 6px;
   --radius-control: 10px;
