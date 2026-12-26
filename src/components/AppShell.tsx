@@ -1,6 +1,9 @@
 import { Menu } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useCoverPalette } from '../hooks/useCoverPalette.ts'
+import { usePlayer } from '../hooks/usePlayer.ts'
+import { LiveGradient } from './LiveGradient.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { UploadPopup } from './UploadPopup.tsx'
@@ -20,6 +23,8 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const menuBtnRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
+  const { currentSong } = usePlayer()
+  const ambientGlow = useCoverPalette(currentSong)
 
   const handleToggleCollapse = useCallback(() => {
     setCollapsed((prev) => {
@@ -58,6 +63,7 @@ export function AppShell() {
 
   return (
     <div className={collapsed ? 'app-shell is-sidebar-collapsed' : 'app-shell'}>
+      <LiveGradient glow={ambientGlow} variant="app" />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

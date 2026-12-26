@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Link2, Pause, Play } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
+import { LiveGradient } from '../components/LiveGradient.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
@@ -76,7 +77,7 @@ export function SongDetailPage() {
             className={showPause ? 'detail-hero is-playing' : 'detail-hero'}
             style={glowStyle(coverGlow)}
           >
-            <div className="detail-hero__backdrop" aria-hidden="true" />
+            <LiveGradient glow={coverGlow} variant="hero" />
             <div className="detail-layout">
               <div className="detail-cover-wrap">
                 <img

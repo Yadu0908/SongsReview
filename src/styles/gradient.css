@@ -1,0 +1,135 @@
+.live-gradient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.live-gradient--app {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.live-gradient__layer {
+  position: absolute;
+  inset: -12%;
+  will-change: opacity;
+}
+
+.live-gradient__blob {
+  position: absolute;
+  border-radius: var(--radius-pill);
+  will-change: transform;
+}
+
+.live-gradient__blob--a {
+  top: -8%;
+  left: -4%;
+  width: 58%;
+  height: 62%;
+  background: radial-gradient(
+    circle,
+    var(--lg-a, var(--color-glow-default-a)) 0%,
+    transparent 68%
+  );
+}
+
+.live-gradient__blob--b {
+  right: -6%;
+  bottom: -10%;
+  width: 62%;
+  height: 64%;
+  background: radial-gradient(
+    circle,
+    var(--lg-b, var(--color-glow-default-b)) 0%,
+    transparent 70%
+  );
+}
+
+.live-gradient__blob--c {
+  top: 24%;
+  left: 34%;
+  width: 48%;
+  height: 52%;
+  background: radial-gradient(
+    circle,
+    var(--lg-c, var(--color-glow-default-a)) 0%,
+    transparent 72%
+  );
+}
+
+/* Dark theme atmospheric intensities */
+.live-gradient--app .live-gradient__blob--a {
+  opacity: 0.14;
+}
+.live-gradient--app .live-gradient__blob--b {
+  opacity: 0.18;
+}
+.live-gradient--app .live-gradient__blob--c {
+  opacity: 0.08;
+}
+
+.live-gradient--hero .live-gradient__blob--a {
+  opacity: 0.34;
+}
+.live-gradient--hero .live-gradient__blob--b {
+  opacity: 0.42;
+}
+.live-gradient--hero .live-gradient__blob--c {
+  opacity: 0.2;
+}
+
+.live-gradient--player .live-gradient__blob--a {
+  opacity: 0.42;
+}
+.live-gradient--player .live-gradient__blob--b {
+  opacity: 0.48;
+}
+.live-gradient--player .live-gradient__blob--c {
+  opacity: 0.24;
+}
+
+/* Light theme — softer tinted washes so dark ink stays crisp */
+[data-theme="light"] .live-gradient--app .live-gradient__blob--a {
+  opacity: 0.1;
+}
+[data-theme="light"] .live-gradient--app .live-gradient__blob--b {
+  opacity: 0.12;
+}
+[data-theme="light"] .live-gradient--app .live-gradient__blob--c {
+  opacity: 0.06;
+}
+
+[data-theme="light"] .live-gradient--hero .live-gradient__blob--a {
+  opacity: 0.22;
+}
+[data-theme="light"] .live-gradient--hero .live-gradient__blob--b {
+  opacity: 0.24;
+}
+[data-theme="light"] .live-gradient--hero .live-gradient__blob--c {
+  opacity: 0.14;
+}
+
+[data-theme="light"] .live-gradient--player .live-gradient__blob--a {
+  opacity: 0.26;
+}
+[data-theme="light"] .live-gradient--player .live-gradient__blob--b {
+  opacity: 0.28;
+}
+[data-theme="light"] .live-gradient--player .live-gradient__blob--c {
+  opacity: 0.16;
+}
+
+/* Ensure main content sits cleanly above app-level ambient gradient */
+.app-shell__content {
+  position: relative;
+  z-index: var(--z-base);
+}
+
+@media (min-width: 48.0625rem) {
+  .sidebar {
+    z-index: var(--z-raised);
+  }
+}
