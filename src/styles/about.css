@@ -1,13 +1,33 @@
 /* Editorial About page — sits directly on the live ambient background (no card/box) */
 .about-page {
+  --about-photo-bg: oklch(11% 0.014 172);
+  --about-photo-glow: oklch(52% 0.075 172);
+  --about-photo-shadow: 0 28px 60px -18px oklch(4% 0.015 172 / 0.72);
+  --about-portrait-max-h: calc(100svh - var(--space-lg) - var(--player-clearance) - var(--space-md));
+
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
   padding: var(--space-md) 0 var(--space-xl);
 }
 
+[data-theme="light"] .about-page {
+  --about-photo-glow: oklch(54% 0.07 172);
+  --about-photo-shadow: 0 24px 52px -18px oklch(16% 0.02 172 / 0.36);
+}
+
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "hero portrait"
+    "body portrait";
+  column-gap: clamp(2rem, 5vw, 5rem);
+  row-gap: var(--space-xl);
+  align-items: start;
+}
+
 .about-hero {
+  grid-area: hero;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -25,7 +45,7 @@
 .about-title {
   max-width: none;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 7.6vw, 7.2rem);
+  font-size: clamp(2.5rem, 6.2vw, 6.1rem);
   font-weight: 500;
   line-height: 0.94;
   letter-spacing: -0.04em;
@@ -34,15 +54,8 @@
   min-width: 0;
 }
 
-/* Asymmetric two-column editorial split */
-.about-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: start;
-}
-
 .about-left {
+  grid-area: body;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -216,31 +229,57 @@
   border-color: var(--color-accent-hover);
 }
 
-/* Right column — tall portrait crop softly blended into the live background */
+/* Sticky desktop portrait — crisp 4:5 frame, 24px corners, subtle green glow behind */
 .about-portrait {
+  grid-area: portrait;
+  position: sticky;
+  top: var(--space-lg);
   margin: 0;
   width: 100%;
-  max-width: 520px;
+  max-width: min(500px, calc(var(--about-portrait-max-h) * 0.8));
   justify-self: end;
-  aspect-ratio: 3 / 4;
+  align-self: start;
+}
+
+.about-portrait__glow {
+  position: absolute;
+  inset: 6%;
+  z-index: 0;
+  border-radius: 28px;
+  background: var(--about-photo-glow);
+  filter: blur(46px);
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+[data-theme="light"] .about-portrait__glow {
+  opacity: 0.22;
+}
+
+.about-portrait__frame {
   position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: var(--about-portrait-max-h);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--about-photo-bg);
+  box-shadow: var(--about-photo-shadow);
 }
 
 .about-portrait__img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 22%;
-  -webkit-mask-image: radial-gradient(
-    ellipse 86% 90% at 50% 48%,
-    black 54%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 86% 90% at 50% 48%,
-    black 54%,
-    transparent 100%
-  );
+  transform: scale(1);
+  transition: transform var(--dur-long) var(--ease-out);
+}
+
+.about-portrait__frame:hover .about-portrait__img {
+  transform: scale(1.035);
 }
 
 .about-portrait__placeholder {
@@ -250,32 +289,44 @@
   align-items: center;
   justify-content: center;
   color: var(--color-muted);
-  background: radial-gradient(
-    ellipse 72% 76% at 50% 48%,
-    color-mix(in oklab, var(--color-paper-3) 65%, transparent) 0%,
-    transparent 100%
-  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-portrait__img,
+  .about-portrait__frame:hover .about-portrait__img {
+    transform: none;
+    transition: none;
+  }
 }
 
 @media (max-width: 56rem) {
   .about-page {
-    gap: var(--space-lg);
     padding-top: var(--space-xs);
+  }
+
+  .about-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "hero"
+      "portrait"
+      "body";
+    row-gap: var(--space-lg);
   }
 
   .about-hero {
     padding-bottom: var(--space-md);
   }
 
-  .about-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xl);
+  .about-portrait {
+    position: relative;
+    top: 0;
+    max-width: 100%;
+    justify-self: stretch;
   }
 
-  .about-portrait {
-    order: -1;
-    max-width: 340px;
-    justify-self: start;
+  .about-portrait__frame {
+    max-height: none;
   }
 
   .about-left {
@@ -286,10 +337,6 @@
 @media (max-width: 30rem) {
   .about-title {
     font-size: clamp(2.35rem, 11.5vw, 3.2rem);
-  }
-
-  .about-portrait {
-    max-width: 100%;
   }
 
   .about-row {

@@ -76,16 +76,16 @@ export function AboutPage() {
 
   return (
     <section className="about-page" aria-labelledby="about-heading">
-      <header className="about-hero">
-        <m.p className="about-kicker" {...revealProps(0)}>
-          Hey, this is me,
-        </m.p>
-        <m.h1 id="about-heading" className="about-title" {...revealProps(0.06)}>
-          TABAHI ON THE BEAT
-        </m.h1>
-      </header>
+      <div className="about-layout">
+        <header className="about-hero">
+          <m.p className="about-kicker" {...revealProps(0)}>
+            Hey, this is me,
+          </m.p>
+          <m.h1 id="about-heading" className="about-title" {...revealProps(0.06)}>
+            TABAHI ON THE BEAT
+          </m.h1>
+        </header>
 
-      <div className="about-grid">
         <div className="about-left">
           <m.div className="about-story" {...revealProps(0.12)}>
             <p className="about-lead">
@@ -169,24 +169,27 @@ export function AboutPage() {
         </div>
 
         <m.figure className="about-portrait" {...revealProps(0.1)}>
-          {photoFailed ? (
-            <div className="about-portrait__placeholder" aria-label="Artist portrait placeholder">
-              <svg viewBox="0 0 120 120" width="96" height="96" fill="none" aria-hidden="true">
-                <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="1.25" opacity="0.45" />
-                <circle cx="60" cy="60" r="28" stroke="currentColor" strokeWidth="1.25" opacity="0.3" />
-                <circle cx="60" cy="60" r="7" fill="currentColor" opacity="0.5" />
-              </svg>
-            </div>
-          ) : (
-            <img
-              src="/artist.jpg"
-              alt="Tabahi on the beat"
-              className="about-portrait__img"
-              decoding="async"
-              fetchPriority="high"
-              onError={() => setPhotoFailed(true)}
-            />
-          )}
+          <div className="about-portrait__glow" aria-hidden="true" />
+          <div className="about-portrait__frame">
+            {photoFailed ? (
+              <div className="about-portrait__placeholder" aria-label="Artist portrait placeholder">
+                <svg viewBox="0 0 120 120" width="96" height="96" fill="none" aria-hidden="true">
+                  <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="1.25" opacity="0.45" />
+                  <circle cx="60" cy="60" r="28" stroke="currentColor" strokeWidth="1.25" opacity="0.3" />
+                  <circle cx="60" cy="60" r="7" fill="currentColor" opacity="0.5" />
+                </svg>
+              </div>
+            ) : (
+              <img
+                src="/artist.jpg"
+                alt="Tabahi on the beat"
+                className="about-portrait__img"
+                decoding="async"
+                fetchPriority="high"
+                onError={() => setPhotoFailed(true)}
+              />
+            )}
+          </div>
         </m.figure>
       </div>
     </section>
