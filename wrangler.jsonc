@@ -4,14 +4,15 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-17",
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*"]
+    "run_worker_first": ["/api", "/api/*", "/song", "/song/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "songreview-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "c5a4d973-09e2-4f37-9e0d-94a3bcc670e0",
       "migrations_dir": "migrations"
     }
   ]

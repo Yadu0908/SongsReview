@@ -24,6 +24,10 @@ const MAX_TITLE_LENGTH = 120
 const MAX_DESCRIPTION_LENGTH = 2000
 const STATS_HOUR_WINDOW_MS = 60 * 60 * 1000
 const STATS_MAX_EVENTS_PER_HOUR = 30
+const PUBLIC_SITE_ORIGIN = 'https://songreviewweb.tabahi.workers.dev'
+const SITE_NAME = 'SongReviewWeb'
+const DEFAULT_OG_IMAGE_URL = `${PUBLIC_SITE_ORIGIN}/og-default.jpg`
+const DEFAULT_OG_IMAGE_ALT = 'SongReviewWeb — Tabahi on the beat'
 
 interface SongRow {
   id: string
@@ -1606,6 +1610,163 @@ async function handleDeleteSong(env: WorkerEnv, rawId: string): Promise<Response
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function normalizeMetaText(raw: string, maxLength: number): string {
+  const collapsed = raw.replace(/\s+/g, ' ').trim()
+  if (collapsed.length <= maxLength) {
+    return collapsed
+  }
+  return `${collapsed.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`
+}
+
+function buildSongMetaTagsHtml(song: SongRow, pageUrl: string): string {
+  const title = normalizeMetaText(song.title, 120) || SITE_NAME
+  const docTitle = `${title} — ${SITE_NAME}`
+  const description =
+    normalizeMetaText(song.description, 200) || `Listen to ${title} on ${SITE_NAME}.`
+  const coverVersion = getCoverVersion(song)
+  const hasCustomCover = coverVersion !== null
+  const coverUrl = hasCustomCover
+    ? `${PUBLIC_SITE_ORIGIN}/api/songs/${encodeURIComponent(song.id)}/cover?v=${coverVersion}`
+    : DEFAULT_OG_IMAGE_URL
+  const imageAlt = hasCustomCover ? title : DEFAULT_OG_IMAGE_ALT
+
+  const safeDocTitle = escapeHtml(docTitle)
+  const safeTitle = escapeHtml(title)
+  const safeDescription = escapeHtml(description)
+  const safePageUrl = escapeHtml(pageUrl)
+  const safeCoverUrl = escapeHtml(coverUrl)
+  const safeImageAlt = escapeHtml(imageAlt)
+  const safeSiteName = escapeHtml(SITE_NAME)
+
+  const lines = [
+    `<title>${safeDocTitle}</title>`,
+    `<meta name="description" content="${safeDescription}" />`,
+    `<meta property="og:site_name" content="${safeSiteName}" />`,
+    `<meta property="og:type" content="music.song" />`,
+    `<meta property="og:title" content="${safeTitle}" />`,
+    `<meta property="og:description" content="${safeDescription}" />`,
+    `<meta property="og:url" content="${safePageUrl}" />`,
+    `<meta property="og:image" content="${safeCoverUrl}" />`,
+  ]
+  if (!hasCustomCover) {
+    lines.push(
+      '<meta property="og:image:type" content="image/jpeg" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+    )
+  }
+  lines.push(
+    `<meta property="og:image:alt" content="${safeImageAlt}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:title" content="${safeTitle}" />`,
+    `<meta name="twitter:description" content="${safeDescription}" />`,
+    `<meta name="twitter:image" content="${safeCoverUrl}" />`,
+    `<meta name="twitter:image:alt" content="${safeImageAlt}" />`,
+  )
+  return lines.join('\n    ')
+}
+
+async function handleSongPageHtml(
+  request: Request,
+  env: WorkerEnv,
+  rawSongId: string | null,
+): Promise<Response> {
+  const reqUrl = new URL(request.url)
+  const assetUrl = new URL('/', reqUrl.origin)
+  const baseResponse = await env.ASSETS.fetch(
+    new Request(assetUrl.toString(), {
+      method: 'GET',
+      headers: { accept: 'text/html' },
+    }),
+  )
+
+  const contentType = baseResponse.headers.get('content-type') ?? ''
+  if (!baseResponse.ok || !contentType.includes('text/html')) {
+    return baseResponse
+  }
+
+  let song: SongRow | null = null
+  if (rawSongId !== null) {
+    const id = decodeId(rawSongId)
+    if (id) {
+      try {
+        // Strictly public lookup: hidden or deleted songs never leak details into HTML meta tags.
+        song = await querySongById(env, id, false)
+      } catch (err: unknown) {
+        logServerError('d1_query_error', {
+          route: 'song_og',
+          songId: id,
+          errorName: err instanceof Error ? err.name : 'Unknown',
+        })
+        song = null
+      }
+    }
+  }
+
+  const headers = new Headers(baseResponse.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  headers.set('content-type', 'text/html; charset=utf-8')
+  headers.set('x-content-type-options', 'nosniff')
+  headers.set('cache-control', song ? 'no-cache' : 'no-store')
+
+  if (!song) {
+    // Return unmodified index.html with only the generic site tags.
+    return new Response(request.method === 'HEAD' ? null : baseResponse.body, {
+      status: 200,
+      headers,
+    })
+  }
+
+  const viewSuffix = reqUrl.searchParams.get('view') === 'player' ? '?view=player' : ''
+  const pageUrl = `${PUBLIC_SITE_ORIGIN}/song/${encodeURIComponent(song.id)}${viewSuffix}`
+  const metaHtml = buildSongMetaTagsHtml(song, pageUrl)
+
+  const rewritten = new HTMLRewriter()
+    .on('title', {
+      element(el) {
+        el.remove()
+      },
+    })
+    .on('meta[name="description"]', {
+      element(el) {
+        el.remove()
+      },
+    })
+    .on('meta[property^="og:"]', {
+      element(el) {
+        el.remove()
+      },
+    })
+    .on('meta[name^="twitter:"]', {
+      element(el) {
+        el.remove()
+      },
+    })
+    .on('head', {
+      element(el) {
+        el.append(`    ${metaHtml}\n  `, { html: true })
+      },
+    })
+    .transform(baseResponse)
+
+  if (request.method === 'HEAD') {
+    await rewritten.body?.cancel()
+    return new Response(null, { status: 200, headers })
+  }
+
+  return new Response(rewritten.body, { status: 200, headers })
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
@@ -1721,6 +1882,14 @@ export default {
       return jsonResponse({ error: 'Not found' }, 404)
     }
 
-    return new Response('Not found', { status: 404 })
+    if (pathname === '/song' || pathname.startsWith('/song/')) {
+      if (!isRead) {
+        return new Response('Method not allowed', { status: 405 })
+      }
+      const songPageMatch = /^\/song\/([^/]+)\/?$/.exec(pathname)
+      return handleSongPageHtml(request, env, songPageMatch ? songPageMatch[1] : null)
+    }
+
+    return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<WorkerEnv>

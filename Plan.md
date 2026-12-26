@@ -40,7 +40,7 @@ My own place to share songs. I upload, friends open a link, listen in the browse
 - [x] Bottom-right multi-upload popup with progress, cancel, retry, success state and minimise
 - [x] Mobile friendly (from 360px width), keyboard accessible, loading/empty/error states
 - [x] Admin login (Phase 2)
-- [ ] WhatsApp link preview with title and cover (Phase 2)
+- [x] WhatsApp link preview with title and cover (Phase 2)
 
 ### V2
 
@@ -128,13 +128,14 @@ Run one prompt at a time after Phase 1 UI is approved and complete.
 - [x] Added protected `GET /api/admin/stats` returning per-song and total plays, unique listeners, full listens, and average percent heard.
 - [x] Wired `src/services/apiSongService.ts` + `src/context/PlayerContext.tsx` (1 request per listen via `keepalive: true` on song end/switch/delete/`pagehide`; errors swallowed so playback never breaks) and updated the Admin stats badge (`Anonymous totals` in API mode, `Demo data from this browser` in mock mode).
 
-#### [ ] Step 5: WhatsApp preview and deploy
+#### [x] Step 5: Link previews (WhatsApp / Open Graph / Twitter)
 
-```
-Read Plan.md. Do Phase 2, Step 4 only:
-- Worker adds Open Graph tags (title, cover) for /song/:id. Hidden songs must not leak details.
-- Give me the deploy steps: create D1, configure Backblaze B2 bucket and CORS, run migrations, set Worker secrets (including B2_*), deploy.
-```
+- [x] Added default `1200×630` JPEG preview image at `public/og-default.jpg` (`~65 KB`, well under WhatsApp's `300 KB` limit, non-SVG) matching the poster palette.
+- [x] Added generic Open Graph and Twitter card meta tags to `index.html` for `/` and all non-song routes (`https://songreviewweb.tabahi.workers.dev/` and `/og-default.jpg`).
+- [x] Added `"binding": "ASSETS"` and `"run_worker_first": ["/api", "/api/*", "/song", "/song/*"]` in `wrangler.jsonc`, keeping `not_found_handling: "single-page-application"` intact for normal SPA routing.
+- [x] Updated `worker/index.ts` to rewrite `/song/:id` (with or without `?view=player`) via `HTMLRewriter` with escaped `title`, `description`, `og:*`, and `twitter:*` tags (`music.song`, absolute versioned cover URL or `og-default.jpg`, and canonical page URL preserving `?view=player`).
+- [x] Hidden, deleted, missing, or invalid song IDs always return unmodified `index.html` with generic site tags only (no admin bypass, no leaked song details).
+- Live site URL: `https://songreviewweb.tabahi.workers.dev` (do not push or deploy automatically).
 
 ## Run locally
 
