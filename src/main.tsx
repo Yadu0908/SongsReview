@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/app.css'
@@ -6,6 +7,7 @@ import App from './App.tsx'
 import { PlayerProvider } from './context/PlayerContext.tsx'
 import { ThemeProvider } from './context/ThemeContext.tsx'
 import { UploadProvider } from './context/UploadContext.tsx'
+import { loadMotionFeatures } from './utils/motionPresets.ts'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,14 +22,18 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <PlayerProvider>
-          <UploadProvider>
-            <App />
-          </UploadProvider>
-        </PlayerProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <PlayerProvider>
+              <UploadProvider>
+                <App />
+              </UploadProvider>
+            </PlayerProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </LazyMotion>
+    </MotionConfig>
   </StrictMode>,
 )
