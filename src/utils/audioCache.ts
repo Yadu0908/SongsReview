@@ -121,6 +121,10 @@ export function requestCachedProgress(songId: string, audioUrl: string): void {
   postToSw({ type: 'CACHE_GET_PROGRESS', songId, url: audioUrl })
 }
 
+export function abortOtherAudioDownloads(activeAudioUrl: string): void {
+  postToSw({ type: 'CACHE_ABORT_OTHERS', url: activeAudioUrl })
+}
+
 export function subscribeAudioCacheMessages(
   onMessage: (message: AudioCacheMessage) => void,
 ): () => void {

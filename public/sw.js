@@ -839,6 +839,7 @@ function createDownloadEntry({
     streamOffset: contiguousBytes,
     contiguousBytes,
     abortController: null,
+    upstreamReader: null,
     downloading: false,
     done: false,
     error: null,
@@ -1292,10 +1293,11 @@ function createChunkedResponse(entry, rangeHeader) {
 function abortOtherInFlight(activeKey) {
   for (const [key, entry] of inFlightDownloads.entries()) {
     if (key !== activeKey && entry.downloading) {
-      entry.abortController?.abort()
       entry.downloading = false
       entry.done = true
       entry.error = new Error('Download paused for another track')
+      entry.upstreamReader?.cancel().catch(() => {})
+      entry.abortController?.abort()
       wakeWaiters(entry)
       inFlightDownloads.delete(key)
     }
@@ -1304,6 +1306,7 @@ function abortOtherInFlight(activeKey) {
 
 async function pumpUpstreamResponse(entry, upstreamResponse) {
   const reader = upstreamResponse.body?.getReader()
+  entry.upstreamReader = reader ?? null
   if (!reader) {
     entry.downloading = false
     entry.done = true
@@ -1361,6 +1364,7 @@ async function pumpUpstreamResponse(entry, upstreamResponse) {
       await idbPutMeta(makeMetaSnapshot(entry))
     }
   } finally {
+    entry.upstreamReader = null
     inFlightDownloads.delete(entry.cacheKey)
   }
 }
@@ -1632,6 +1636,7 @@ async function handleAudioFetch(event, target) {
     const audioCache = await caches.open(AUDIO_CACHE_NAME)
     const cachedResponse = await audioCache.match(target.cacheKey)
     if (cachedResponse) {
+      abortOtherInFlight(target.cacheKey)
       return await handleCachedAudioRequest(cachedResponse, request, target, event)
     }
 
@@ -1690,6 +1695,7 @@ async function handleAudioFetch(event, target) {
 
     // 4. Brand-new song seek directly past byte 0: normal Range request immediately.
     if (requestedRange && requestedRange.start > 0) {
+      abortOtherInFlight(target.cacheKey)
       return fetch(request)
     }
 
@@ -1833,6 +1839,14 @@ self.addEventListener('message', (event) => {
   }
   if (data.type === 'CACHE_GET_PROGRESS' && typeof data.url === 'string') {
     event.waitUntil(handleGetProgress(data.url, typeof data.songId === 'string' ? data.songId : ''))
+    return
+  }
+  if (data.type === 'CACHE_ABORT_OTHERS') {
+    const activeTarget =
+      typeof data.url === 'string'
+        ? parseAudioTarget(new URL(data.url, self.location.origin).toString())
+        : null
+    abortOtherInFlight(activeTarget ? activeTarget.cacheKey : null)
     return
   }
   if (data.type === 'CACHE_DELETE_SONG' && typeof data.songId === 'string') {

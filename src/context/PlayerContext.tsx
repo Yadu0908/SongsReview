@@ -4,6 +4,7 @@ import { songKeys } from '../hooks/useSongs.ts'
 import { songService } from '../services/songService.ts'
 import type { Song } from '../types/song.ts'
 import {
+  abortOtherAudioDownloads,
   evictCachedSong,
   isAudioSwActive,
   requestCachedProgress,
@@ -440,6 +441,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         audio.src = resolvedUrl
         audio.dataset.songId = song.id
         setBufferState(EMPTY_BUFFER_STATE)
+        abortOtherAudioDownloads(song.audioUrl)
         requestCachedProgress(song.id, song.audioUrl)
         if (!options?.forceReload) {
           audio.currentTime = 0
