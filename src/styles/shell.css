@@ -21,6 +21,90 @@
   padding: 0;
 }
 
+/* Match sidebar & mobile topbar seamlessly to the About poster in both themes */
+.app-shell.is-poster .sidebar {
+  background: var(--poster-surface);
+  border-right-color: var(--poster-rule);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  color: var(--poster-ink);
+  padding-bottom: var(--space-sm);
+}
+
+.app-shell.is-poster .sidebar__brand,
+.app-shell.is-poster .sidebar__link:hover {
+  color: var(--poster-ink);
+}
+
+.app-shell.is-poster .sidebar__logo {
+  color: var(--poster-accent-text);
+}
+
+.app-shell.is-poster .sidebar__link {
+  color: var(--poster-muted);
+}
+
+.app-shell.is-poster .sidebar__link:hover {
+  background: var(--poster-rule);
+}
+
+.app-shell.is-poster .sidebar__link.is-active {
+  background: var(--poster-accent);
+  border-color: var(--poster-accent);
+  color: var(--poster-accent-ink);
+}
+
+.app-shell.is-poster .sidebar__bottom {
+  border-top-color: var(--poster-rule);
+}
+
+.app-shell.is-poster .mobile-topbar {
+  background: var(--poster-bg);
+  border-bottom-color: var(--poster-rule);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  color: var(--poster-ink);
+}
+
+.app-shell.is-poster .mobile-topbar__brand {
+  color: var(--poster-ink);
+}
+
+.app-shell.is-poster .mobile-topbar__brand svg {
+  color: var(--poster-accent-text);
+}
+
+.app-shell.is-poster .icon-btn {
+  color: var(--poster-muted);
+}
+
+.app-shell.is-poster .icon-btn:hover:not(:disabled) {
+  background: var(--poster-rule);
+  color: var(--poster-ink);
+}
+
+.app-shell.is-poster .theme-switcher {
+  background: var(--poster-bg);
+  border-color: var(--poster-rule);
+  box-shadow: none;
+}
+
+.app-shell.is-poster .theme-switcher__thumb {
+  background: var(--poster-accent);
+  border-color: var(--poster-accent);
+  box-shadow: none;
+}
+
+.app-shell.is-poster .theme-switcher__btn {
+  color: var(--poster-muted);
+}
+
+.app-shell.is-poster .theme-switcher__btn.is-active {
+  color: var(--poster-accent-ink);
+}
+
 .app-main:focus {
   outline: none;
 }

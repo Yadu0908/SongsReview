@@ -53,7 +53,7 @@
   --tracking-display: 0.01em;
   --display-weight: 400;
 
-  /* Always-dark underground poster palette (/about) */
+  /* Poster palette (/about) — dark mode */
   --poster-bg: #080807;
   --poster-surface: #121210;
   --poster-ink: #f4f1ea;
@@ -61,6 +61,11 @@
   --poster-rule: #2e2e28;
   --poster-accent: #d7ff3f;
   --poster-accent-ink: #080807;
+  --poster-accent-text: #d7ff3f;
+  --poster-tape: oklch(88% 0.03 92 / 0.72);
+  --poster-print-border: #1e1e1b;
+  --poster-grain-blend: overlay;
+  --poster-grain-opacity: 0.085;
 
   --radius-part: 6px;
   --radius-control: 10px;
@@ -189,6 +194,20 @@
   --glass-border-strong: oklch(20% 0.01 80 / 0.15);
   --glass-highlight: inset 0 1px 0 oklch(100% 0 0 / 0.8);
   --glass-shadow: 0 16px 36px -18px oklch(20% 0.02 80 / 0.2);
+
+  /* Poster palette (/about) — light warm paper mode */
+  --poster-bg: #f3efe6;
+  --poster-surface: #e8e1d2;
+  --poster-ink: #0c0c0a;
+  --poster-muted: #4b4942;
+  --poster-rule: #c5beae;
+  --poster-accent: #d7ff3f;
+  --poster-accent-ink: #080807;
+  --poster-accent-text: #0c0c0a;
+  --poster-tape: oklch(86% 0.04 90 / 0.76);
+  --poster-print-border: #fbf9f4;
+  --poster-grain-blend: multiply;
+  --poster-grain-opacity: 0.055;
   --body-weight: 400;
 }
 
