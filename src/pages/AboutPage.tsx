@@ -89,8 +89,6 @@ export function AboutPage() {
 
   return (
     <div className="poster-page">
-      <div className="poster-grain" aria-hidden="true" />
-
       {/* Full-viewport hero */}
       <section ref={heroRef} className="poster-hero" aria-labelledby="about-heading">
         <div className="poster-hero__media">

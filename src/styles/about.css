@@ -8,22 +8,10 @@
   color: var(--poster-ink);
   font-family: var(--font-poster-body);
   overflow-x: clip;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom) + var(--space-xl));
+  padding-bottom: calc(108px + env(safe-area-inset-bottom) + var(--space-xl));
 }
 
-/* Inline SVG film grain across the poster page */
-.poster-grain {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  opacity: var(--poster-grain-opacity);
-  mix-blend-mode: var(--poster-grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-}
-
-/* Full-viewport hero sized so name, face, and tilted marquee fit without scrolling */
+/* Full-viewport hero: vertically centered on desktop, stacked on mobile */
 .poster-hero {
   position: relative;
   height: calc(100svh - 54px);
@@ -32,9 +20,9 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: center;
   overflow: hidden;
-  padding: var(--space-xl) clamp(1.25rem, 4vw, 3.5rem) clamp(1.75rem, 4.5vh, 3.25rem);
+  padding: var(--space-lg) clamp(1.25rem, 4vw, 3.5rem);
 }
 
 .poster-hero__media {
@@ -153,11 +141,7 @@
   align-items: baseline;
   font-size: clamp(4rem, min(13vw, 22svh), 12rem);
   line-height: 0.86;
-  text-shadow: 0 10px 40px oklch(0% 0 0 / 0.45);
-}
-
-[data-theme="light"] .poster-title__word {
-  text-shadow: 0 2px 22px oklch(95% 0.01 85 / 0.85);
+  text-shadow: none;
 }
 
 .poster-title__letter {
@@ -170,8 +154,14 @@
   line-height: 0.96;
   letter-spacing: 0.02em;
   color: transparent;
-  -webkit-text-stroke: 1.75px var(--poster-ink);
+  -webkit-text-stroke: 2px var(--poster-ink);
   margin-top: var(--space-xs);
+}
+
+[data-theme="light"] .poster-title__outline {
+  color: var(--poster-bg);
+  -webkit-text-stroke: 2px var(--poster-ink);
+  paint-order: stroke fill;
 }
 
 /* Optional transparent PNG cutout layered above TABAHI lettering */
@@ -529,32 +519,42 @@
 }
 
 @media (max-width: 56rem) {
-  .poster-grain {
-    opacity: 0.04;
-  }
-
+  /* Stack cleanly on mobile: photo on top, name below on its own background */
   .poster-hero {
-    height: calc(100svh - var(--topbar-height) - 118px);
-    height: calc(100dvh - var(--topbar-height) - 118px);
-    min-height: 360px;
-    padding-top: var(--space-lg);
-    padding-bottom: var(--space-lg);
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-md) var(--space-lg);
+    overflow: visible;
   }
 
-  .poster-hero__media,
-  .poster-hero__cutout-wrap {
+  .poster-hero__media {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
     width: 100%;
-    left: 0;
-    right: 0;
+    height: clamp(240px, 44dvh, 380px);
   }
 
-  [data-theme="light"] .poster-hero__media,
-  [data-theme="light"] .poster-hero__cutout-wrap {
-    top: var(--space-md);
-    left: var(--space-md);
-    right: var(--space-md);
-    bottom: var(--space-xl);
-    width: auto;
+  .poster-hero__cutout-wrap {
+    display: none;
+  }
+
+  .poster-hero__content {
+    background: var(--poster-bg);
+    padding-top: var(--space-2xs);
+  }
+
+  [data-theme="light"] .poster-hero__media {
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: calc(100% - var(--space-xs));
+    margin: var(--space-xs) auto var(--space-2xs);
     transform: rotate(1.2deg);
   }
 
@@ -568,12 +568,12 @@
   }
 
   .poster-title__word {
-    font-size: clamp(4rem, 20vw, 7.5rem);
+    font-size: clamp(3.6rem, 20vw, 7rem);
   }
 
   .poster-title__outline {
-    font-size: clamp(1.35rem, 6.7vw, 2.5rem);
-    -webkit-text-stroke-width: 1.25px;
+    font-size: clamp(1.35rem, 6.7vw, 2.4rem);
+    -webkit-text-stroke-width: 1.5px;
   }
 
   .poster-drop {

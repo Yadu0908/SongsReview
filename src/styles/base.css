@@ -24,7 +24,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  caret-color: var(--color-accent);
+  caret-color: var(--color-accent-text);
 }
 
 ::selection {
