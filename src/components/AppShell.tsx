@@ -1,9 +1,12 @@
-import { Menu } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
+import { EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { LiveGradient } from './LiveGradient.tsx'
+import { MenuMorphIcon } from './MenuMorphIcon.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { UploadPopup } from './UploadPopup.tsx'
@@ -21,6 +24,9 @@ function readCollapsed(): boolean {
 export function AppShell() {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed())
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 48.0625rem)').matches : true,
+  )
   const menuBtnRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
   const { currentSong } = usePlayer()
@@ -46,6 +52,7 @@ export function AppShell() {
   useEffect(() => {
     const media = window.matchMedia('(min-width: 48.0625rem)')
     const onChange = () => {
+      setIsDesktop(media.matches)
       if (media.matches) {
         setMobileOpen(false)
       }
@@ -70,6 +77,7 @@ export function AppShell() {
 
       <Sidebar
         collapsed={collapsed}
+        isDesktop={isDesktop}
         onToggleCollapse={handleToggleCollapse}
         mobileOpen={mobileOpen}
         onCloseMobile={handleCloseMobile}
@@ -77,16 +85,18 @@ export function AppShell() {
 
       <div className="app-shell__content">
         <header className="mobile-topbar">
-          <button
+          <m.button
             ref={menuBtnRef}
             type="button"
             className="icon-btn"
-            onClick={() => setMobileOpen(true)}
+            onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
-            aria-label="Open navigation menu"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING_SNAPPY}
           >
-            <Menu size={20} aria-hidden="true" />
-          </button>
+            <MenuMorphIcon open={mobileOpen} />
+          </m.button>
           <Link to="/" className="mobile-topbar__brand">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
@@ -99,9 +109,18 @@ export function AppShell() {
 
         <main id="main-content" className="app-main" tabIndex={-1}>
           <div className="app-main__inner">
-            <div key={location.pathname} className="route-view">
-              <Outlet />
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={location.pathname}
+                className="route-view"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={EASE_OUT_FAST}
+              >
+                <Outlet />
+              </m.div>
+            </AnimatePresence>
           </div>
         </main>
       </div>

@@ -1,9 +1,10 @@
-import { Pause, Play } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import * as m from 'motion/react-m'
 import { Link } from 'react-router-dom'
 import type { Song } from '../types/song.ts'
 import { formatUploadDate } from '../utils/format.ts'
+import { EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
+import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
 interface SongCardProps {
   song: Song
@@ -21,14 +22,20 @@ export function SongCard({
   onPlay,
 }: SongCardProps) {
   const showPause = isCurrent && isPlaying
-  const cardStyle = {
-    '--stagger-index': String(Math.min(index, 8)),
-  } as CSSProperties
 
   return (
-    <article
+    <m.article
       className={isCurrent ? 'song-card is-current' : 'song-card'}
-      style={cardStyle}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.985 }}
+      transition={{
+        ...EASE_OUT_MED,
+        delay: Math.min(index, 8) * 0.035,
+        y: SPRING_SNAPPY,
+        scale: SPRING_SNAPPY,
+      }}
     >
       <div className="song-card__media">
         <Link
@@ -47,19 +54,18 @@ export function SongCard({
           />
         </Link>
         {onPlay ? (
-          <button
+          <m.button
             type="button"
             className="song-card__play-btn"
             onClick={() => onPlay(song)}
             aria-label={showPause ? `Pause ${song.title}` : `Play ${song.title}`}
             aria-pressed={showPause}
+            whileTap={{ scale: 0.9 }}
+            whileHover={{ scale: 1.06 }}
+            transition={SPRING_SNAPPY}
           >
-            {showPause ? (
-              <Pause size={17} fill="currentColor" aria-hidden="true" />
-            ) : (
-              <Play size={17} fill="currentColor" aria-hidden="true" />
-            )}
-          </button>
+            <PlayPauseIcon isPlaying={showPause} size={17} />
+          </m.button>
         ) : null}
       </div>
 
@@ -76,6 +82,6 @@ export function SongCard({
           {formatUploadDate(song.uploadedAt)}
         </time>
       </div>
-    </article>
+    </m.article>
   )
 }

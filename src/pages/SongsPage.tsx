@@ -1,7 +1,9 @@
-import { Pause, Play } from 'lucide-react'
+import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
+import { LiveGradient } from '../components/LiveGradient.tsx'
+import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
 import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
@@ -9,6 +11,7 @@ import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { groupSongsByAge } from '../utils/grouping.ts'
+import { EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 export function SongsPage() {
   const { data: songs, isLoading, isError, error, refetch } = useSongs(false)
@@ -79,11 +82,14 @@ export function SongsPage() {
             ) : null}
           </div>
 
-          <article
+          <m.article
             className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
             style={glowStyle(latestGlow)}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={EASE_OUT_MED}
           >
-            <div className="latest-drop__backdrop" aria-hidden="true" />
+            <LiveGradient glow={latestGlow} variant="hero" />
             <div className="latest-drop__content">
               <Link
                 to={`/song/${encodeURIComponent(latestSong.id)}`}
@@ -123,23 +129,16 @@ export function SongsPage() {
                   ) : null}
                 </div>
                 <div className="latest-drop__actions">
-                  <button
+                  <m.button
                     type="button"
                     className="btn btn--primary"
                     onClick={() => playSong(latestSong, flatOrderedSongs)}
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_SNAPPY}
                   >
-                    {isLatestPlaying ? (
-                      <>
-                        <Pause size={15} fill="currentColor" aria-hidden="true" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={15} fill="currentColor" aria-hidden="true" />
-                        <span>Play</span>
-                      </>
-                    )}
-                  </button>
+                    <PlayPauseIcon isPlaying={isLatestPlaying} size={15} />
+                    <span>{isLatestPlaying ? 'Pause' : 'Play'}</span>
+                  </m.button>
                   <Link
                     to={`/song/${encodeURIComponent(latestSong.id)}`}
                     className="btn"
@@ -149,7 +148,7 @@ export function SongsPage() {
                 </div>
               </div>
             </div>
-          </article>
+          </m.article>
         </section>
       ) : null}
 

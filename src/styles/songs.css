@@ -17,24 +17,6 @@
   border-radius: var(--radius-panel);
   background: var(--color-card);
   box-shadow: var(--edge-light), var(--shadow-panel);
-  animation: srw-fade-up var(--dur-med) var(--ease-out) both;
-}
-
-.latest-drop__backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 60% 110% at 10% 18%,
-      color-mix(in oklab, var(--glow-a, var(--color-glow-default-a)) 26%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 52% 95% at 88% 85%,
-      color-mix(in oklab, var(--glow-b, var(--color-glow-default-b)) 28%, transparent),
-      transparent 70%
-    );
 }
 
 .latest-drop__content {
@@ -158,18 +140,7 @@
   gap: var(--space-md);
 }
 
-@keyframes srw-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Song card — layered surface with subtle border, hover lift, staggered entrance */
+/* Song card — Motion handles entrance, hover lift, and press feedback */
 .song-card {
   min-width: 0;
   display: flex;
@@ -180,17 +151,13 @@
   border-radius: var(--radius-card);
   background: var(--color-card);
   box-shadow: var(--shadow-card);
-  animation: srw-fade-up var(--dur-med) var(--ease-out) both;
-  animation-delay: calc(var(--stagger-index, 0) * 32ms);
   transition:
-    transform var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .song-card:hover {
-  transform: translateY(-4px);
   background: var(--color-paper-3);
   border-color: var(--color-rule);
   box-shadow: var(--shadow-card-hover);
@@ -342,23 +309,6 @@
   background: var(--color-card);
   box-shadow: var(--edge-light), var(--shadow-panel);
   padding: var(--space-xl);
-}
-
-.detail-hero__backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      circle at 18% 28%,
-      color-mix(in oklab, var(--glow-a, var(--color-glow-default-a)) 30%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      circle at 86% 78%,
-      color-mix(in oklab, var(--glow-b, var(--color-glow-default-b)) 34%, transparent),
-      transparent 62%
-    );
 }
 
 .detail-layout {

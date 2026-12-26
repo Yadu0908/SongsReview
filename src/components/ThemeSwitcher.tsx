@@ -1,7 +1,9 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import * as m from 'motion/react-m'
+import type { ReactNode } from 'react'
 import type { ThemeMode } from '../context/themeUtils.ts'
 import { useTheme } from '../hooks/useTheme.ts'
+import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; icon: ReactNode }> = [
   { mode: 'dark', label: 'Dark', icon: <Moon size={13} aria-hidden="true" /> },
@@ -15,32 +17,22 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   if (compact) {
     const active = OPTIONS.find((item) => item.mode === theme) ?? OPTIONS[0]
     return (
-      <button
+      <m.button
         type="button"
         className="icon-btn icon-btn--outlined theme-cycle"
         onClick={cycleTheme}
         aria-label={`Theme: ${active.label}. Click to switch theme`}
         title={`Theme: ${active.label}`}
+        whileTap={{ scale: 0.9 }}
+        transition={SPRING_SNAPPY}
       >
         {active.icon}
-      </button>
+      </m.button>
     )
   }
 
-  const activeIndex = Math.max(
-    0,
-    OPTIONS.findIndex((item) => item.mode === theme),
-  )
-  const trackStyle = { '--theme-index': String(activeIndex) } as CSSProperties
-
   return (
-    <div
-      className="theme-switcher"
-      role="radiogroup"
-      aria-label="Color theme"
-      style={trackStyle}
-    >
-      <span className="theme-switcher__thumb" aria-hidden="true" />
+    <div className="theme-switcher" role="radiogroup" aria-label="Color theme">
       {OPTIONS.map((option) => {
         const isActive = theme === option.mode
         return (
@@ -53,8 +45,18 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
             onClick={() => setTheme(option.mode)}
             title={`${option.label} theme`}
           >
-            {option.icon}
-            <span className="theme-switcher__label">{option.label}</span>
+            {isActive ? (
+              <m.span
+                layoutId="theme-pill"
+                className="theme-switcher__thumb"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="theme-switcher__content">
+              {option.icon}
+              <span className="theme-switcher__label">{option.label}</span>
+            </span>
           </button>
         )
       })}

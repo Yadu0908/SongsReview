@@ -1,8 +1,10 @@
-import { ArrowLeft, Check, Link2, Pause, Play } from 'lucide-react'
+import { ArrowLeft, Check, Link2 } from 'lucide-react'
+import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { LiveGradient } from '../components/LiveGradient.tsx'
+import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
@@ -10,6 +12,7 @@ import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSong, useSongs } from '../hooks/useSongs.ts'
 import { formatDuration, formatFileSize, formatUploadDate } from '../utils/format.ts'
+import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 
 export function SongDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -127,27 +130,22 @@ export function SongDetailPage() {
                 </dl>
 
                 <div className="detail-actions">
-                  <button
+                  <m.button
                     type="button"
                     className="btn btn--primary detail-play-btn"
                     onClick={() => playSong(song, orderedQueue)}
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_SNAPPY}
                   >
-                    {showPause ? (
-                      <>
-                        <Pause size={16} fill="currentColor" aria-hidden="true" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={16} fill="currentColor" aria-hidden="true" />
-                        <span>Play</span>
-                      </>
-                    )}
-                  </button>
-                  <button
+                    <PlayPauseIcon isPlaying={showPause} size={16} />
+                    <span>{showPause ? 'Pause' : 'Play'}</span>
+                  </m.button>
+                  <m.button
                     type="button"
                     className="btn"
                     onClick={() => void copySongLink(song.id)}
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_SNAPPY}
                   >
                     {isCopied ? (
                       <>
@@ -160,7 +158,7 @@ export function SongDetailPage() {
                         <span>Copy link</span>
                       </>
                     )}
-                  </button>
+                  </m.button>
                 </div>
 
                 {song.description ? (

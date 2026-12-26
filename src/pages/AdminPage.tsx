@@ -14,14 +14,13 @@ import {
   ImagePlus,
   Link2,
   Music,
-  Pause,
   Pencil,
-  Play,
   ShieldAlert,
   Trash2,
   Upload,
   X,
 } from 'lucide-react'
+import * as m from 'motion/react-m'
 import {
   useEffect,
   useId,
@@ -34,6 +33,7 @@ import {
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Equaliser } from '../components/Equaliser.tsx'
+import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { EmptyState, ErrorState } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
@@ -41,6 +41,7 @@ import { useDeleteSong, useSongs, useUpdateSong } from '../hooks/useSongs.ts'
 import { useUploads } from '../hooks/useUploads.ts'
 import '../styles/admin.css'
 import type { Song } from '../types/song.ts'
+import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import {
   formatDuration,
   formatFileSize,
@@ -509,10 +510,15 @@ export default function AdminPage() {
             <span className="upload-form__hint">
               Selected files play immediately in this browser session once uploaded.
             </span>
-            <button type="submit" className="btn btn--primary">
+            <m.button
+              type="submit"
+              className="btn btn--primary"
+              whileTap={{ scale: 0.96 }}
+              transition={SPRING_SNAPPY}
+            >
               <Upload size={15} aria-hidden="true" />
               <span>Send</span>
-            </button>
+            </m.button>
           </div>
         </form>
       </section>
@@ -613,19 +619,17 @@ export default function AdminPage() {
                     </div>
 
                     <div className="admin-row__actions">
-                      <button
+                      <m.button
                         type="button"
                         className="icon-btn icon-btn--outlined"
                         onClick={() => playSong(song, songs)}
                         aria-label={showPause ? `Pause ${song.title}` : `Play ${song.title}`}
                         title={showPause ? 'Pause' : 'Play'}
+                        whileTap={{ scale: 0.9 }}
+                        transition={SPRING_SNAPPY}
                       >
-                        {showPause ? (
-                          <Pause size={15} fill="currentColor" aria-hidden="true" />
-                        ) : (
-                          <Play size={15} fill="currentColor" aria-hidden="true" />
-                        )}
-                      </button>
+                        <PlayPauseIcon isPlaying={showPause} size={15} />
+                      </m.button>
                       <button
                         type="button"
                         className="icon-btn icon-btn--outlined"
