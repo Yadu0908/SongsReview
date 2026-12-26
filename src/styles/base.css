@@ -143,7 +143,7 @@ button:disabled {
   transform: translateY(0);
 }
 
-/* Shared button system */
+/* Shared button system — sharp poster edges + lime primary with black text */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -152,13 +152,12 @@ button:disabled {
   min-height: 40px;
   padding: 0 var(--space-md);
   border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  background: linear-gradient(var(--color-paper-3), var(--color-paper-2));
-  box-shadow: var(--edge-light);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -170,8 +169,8 @@ button:disabled {
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--color-muted);
-  background: var(--color-paper-4);
+  border-color: var(--color-ink);
+  background: var(--color-paper-3);
 }
 
 .btn:active:not(:disabled) {
@@ -182,12 +181,13 @@ button:disabled {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: var(--edge-light), var(--shadow-part);
+  box-shadow: none;
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
 }
 
 .btn--ghost {
@@ -230,7 +230,7 @@ button:disabled {
   height: 38px;
   padding: 0;
   border: var(--rule-hair) solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-muted);
   transition:

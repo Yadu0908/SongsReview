@@ -80,6 +80,7 @@ export function AppShell() {
         .join(' ')}
     >
       <LiveGradient glow={ambientGlow} />
+      <div className="app-grain" aria-hidden="true" />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

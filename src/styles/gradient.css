@@ -32,7 +32,7 @@
     color-mix(in oklab, var(--lg-a, var(--color-glow-default-a)) 45%, transparent) 38%,
     transparent 74%
   );
-  opacity: 0.3;
+  opacity: 0.16;
 }
 
 .live-gradient__blob--b {
@@ -46,7 +46,7 @@
     color-mix(in oklab, var(--lg-b, var(--color-glow-default-b)) 42%, transparent) 40%,
     transparent 75%
   );
-  opacity: 0.42;
+  opacity: 0.22;
 }
 
 .live-gradient__blob--c {
@@ -60,7 +60,7 @@
     color-mix(in oklab, var(--lg-c, var(--color-glow-default-c)) 38%, transparent) 40%,
     transparent 76%
   );
-  opacity: 0.24;
+  opacity: 0.14;
 }
 
 .live-gradient__blob--d {
@@ -74,24 +74,36 @@
     color-mix(in oklab, var(--lg-d, var(--color-glow-default-d)) 35%, transparent) 38%,
     transparent 76%
   );
-  opacity: 0.2;
+  opacity: 0.12;
 }
 
-/* Softer ambient wash in light theme so dark ink stays effortless to read */
+/* Softer ambient wash in light theme so warm paper and black ink stay crisp */
 [data-theme="light"] .live-gradient__blob--a {
-  opacity: 0.22;
+  opacity: 0.11;
 }
 
 [data-theme="light"] .live-gradient__blob--b {
-  opacity: 0.26;
+  opacity: 0.14;
 }
 
 [data-theme="light"] .live-gradient__blob--c {
-  opacity: 0.16;
+  opacity: 0.08;
 }
 
 [data-theme="light"] .live-gradient__blob--d {
-  opacity: 0.14;
+  opacity: 0.08;
+}
+
+/* App-wide subtle film grain overlay */
+.app-grain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-grain);
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
 }
 
 /* Ensure app chrome layers above the ambient background */
