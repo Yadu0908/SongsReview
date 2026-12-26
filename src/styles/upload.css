@@ -23,7 +23,7 @@
 .upload-popup {
   position: fixed;
   right: var(--space-md);
-  bottom: calc(var(--player-height) + var(--space-sm));
+  bottom: calc(var(--player-clearance) + var(--space-sm));
   z-index: var(--z-upload);
   width: min(352px, calc(100% - var(--space-lg)));
   border: var(--rule-hair) solid var(--color-rule);
@@ -184,6 +184,6 @@
     left: var(--space-xs);
     right: var(--space-xs);
     width: auto;
-    bottom: calc(var(--player-height) + var(--space-xs));
+    bottom: calc(var(--player-clearance) + var(--space-xs));
   }
 }

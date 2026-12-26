@@ -40,7 +40,9 @@
   --sidebar-width: 256px;
   --sidebar-collapsed-width: 68px;
   --topbar-height: 56px;
-  --player-height: 82px;
+  --player-height: 72px;
+  --player-bottom-gap: 12px;
+  --player-clearance: 96px;
   --container-max: 100%;
 
   --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
@@ -153,6 +155,8 @@
 
 @media (max-width: 48rem) {
   :root {
-    --player-height: 112px;
+    --player-height: 68px;
+    --player-bottom-gap: 10px;
+    --player-clearance: 90px;
   }
 }
