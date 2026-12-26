@@ -10,7 +10,7 @@ export function MenuMorphIcon({ open }: MenuMorphIconProps) {
     <span className="menu-morph" aria-hidden="true">
       <m.span
         className="menu-morph__line"
-        animate={open ? { y: 5, rotate: 45 } : { y: 0, rotate: 0 }}
+        animate={open ? { y: 5.75, rotate: 45 } : { y: 0, rotate: 0 }}
         transition={SPRING_SNAPPY}
       />
       <m.span
@@ -20,7 +20,7 @@ export function MenuMorphIcon({ open }: MenuMorphIconProps) {
       />
       <m.span
         className="menu-morph__line"
-        animate={open ? { y: -5, rotate: -45 } : { y: 0, rotate: 0 }}
+        animate={open ? { y: -5.75, rotate: -45 } : { y: 0, rotate: 0 }}
         transition={SPRING_SNAPPY}
       />
     </span>
