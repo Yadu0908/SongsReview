@@ -1,19 +1,23 @@
 import { ArrowUpRight } from 'lucide-react'
+import { useReducedMotion, useScroll, useTransform } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
 import { SOCIAL_LINKS } from '../config/links.ts'
+import { useDocumentVisible } from '../hooks/useDocumentVisible.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
-import { EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
+
+const TITLE_LETTERS = ['T', 'A', 'B', 'A', 'H', 'I'] as const
+const MARQUEE_ITEMS = Array.from({ length: 8 }, (_, i) => i)
 
 function InstagramIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" className="about-row__icon">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" className="poster-row__icon">
       <defs>
-        <radialGradient id="srw-ig-grad" cx="30%" cy="107%" r="150%">
+        <radialGradient id="srw-ig-poster" cx="30%" cy="107%" r="150%">
           <stop offset="0%" stopColor="#fdf497" />
           <stop offset="5%" stopColor="#fdf497" />
           <stop offset="45%" stopColor="#fd5949" />
@@ -21,7 +25,7 @@ function InstagramIcon() {
           <stop offset="90%" stopColor="#285aeb" />
         </radialGradient>
       </defs>
-      <rect width="24" height="24" rx="6.2" fill="url(#srw-ig-grad)" />
+      <rect width="24" height="24" rx="6.2" fill="url(#srw-ig-poster)" />
       <rect
         x="4.6"
         y="4.6"
@@ -40,7 +44,7 @@ function InstagramIcon() {
 
 function YouTubeIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className="about-row__icon">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" className="poster-row__icon">
       <path
         d="M23.2 7.2a3 3 0 0 0-2.1-2.1C19.2 4.6 12 4.6 12 4.6s-7.2 0-9.1.5A3 3 0 0 0 .8 7.2 31.3 31.3 0 0 0 .3 12a31.3 31.3 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1 31.3 31.3 0 0 0 .5-4.8 31.3 31.3 0 0 0-.5-4.8Z"
         fill="#ff0000"
@@ -50,16 +54,23 @@ function YouTubeIcon() {
   )
 }
 
-const revealProps = (delay: number) => ({
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
-  transition: { ...EASE_OUT_MED, delay },
-})
-
 export function AboutPage() {
-  const [photoFailed, setPhotoFailed] = useState(false)
+  const heroRef = useRef<HTMLElement | null>(null)
+  const [cutoutState, setCutoutState] = useState<'loading' | 'ready' | 'missing'>('loading')
+  const isVisible = useDocumentVisible()
+  const prefersReduced = useReducedMotion()
   const { data: songs } = useSongs(false)
   const { currentSong, isPlaying, playSong } = usePlayer()
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  })
+  const photoParallaxY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? ['0%', '0%'] : ['0%', '14%'],
+  )
 
   const orderedSongs = useMemo(() => {
     if (!songs) {
@@ -73,125 +84,205 @@ export function AboutPage() {
   const latestSong = orderedSongs[0] ?? null
   const isLatestCurrent = latestSong !== null && currentSong?.id === latestSong.id
   const isLatestPlaying = isLatestCurrent && isPlaying
+  const shouldSpin = isLatestPlaying && isVisible && !prefersReduced
+  const shouldMarquee = isVisible && !prefersReduced
 
   return (
-    <section className="about-page" aria-labelledby="about-heading">
-      <div className="about-layout">
-        <header className="about-hero">
-          <m.p className="about-kicker" {...revealProps(0)}>
-            Hey, this is me,
-          </m.p>
-          <m.h1 id="about-heading" className="about-title" {...revealProps(0.06)}>
-            TABAHI ON THE BEAT
-          </m.h1>
-        </header>
+    <div className="poster-page">
+      <div className="poster-grain" aria-hidden="true" />
 
-        <div className="about-left">
-          <m.div className="about-story" {...revealProps(0.12)}>
-            <p className="about-lead">
-              I make music. Earlier I used to send every new track to friends on WhatsApp, and it
-              kept filling up their phones. So I built my own spot. You get a link, press play, and
-              tell me what you think.
-            </p>
-            <p className="about-note">Only I upload here, and every song is mine.</p>
-          </m.div>
-
-          <m.nav className="about-links" aria-label="Social links" {...revealProps(0.18)}>
-            <a
-              href={SOCIAL_LINKS.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="about-row"
-            >
-              <span className="about-row__left">
-                <InstagramIcon />
-                <span className="about-row__name">Instagram</span>
-              </span>
-              <ArrowUpRight size={22} className="about-row__arrow" aria-hidden="true" />
-            </a>
-
-            <a
-              href={SOCIAL_LINKS.youtube}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="about-row"
-            >
-              <span className="about-row__left">
-                <YouTubeIcon />
-                <span className="about-row__name">YouTube</span>
-              </span>
-              <ArrowUpRight size={22} className="about-row__arrow" aria-hidden="true" />
-            </a>
-          </m.nav>
-
-          {latestSong ? (
-            <m.div className="about-drop" aria-label="Latest drop" {...revealProps(0.24)}>
-              <span className="about-drop__label">Latest drop</span>
-              <div className="about-drop__row">
-                <Link
-                  to={`/song/${encodeURIComponent(latestSong.id)}`}
-                  className="about-drop__link"
-                >
-                  <img
-                    src={latestSong.coverUrl}
-                    alt={`Cover art for ${latestSong.title}`}
-                    className="about-drop__cover"
-                    loading="lazy"
-                    decoding="async"
-                    width={56}
-                    height={56}
-                  />
-                  <span className="about-drop__meta">
-                    {isLatestCurrent ? <Equaliser playing={isLatestPlaying} /> : null}
-                    <span className="about-drop__title" title={latestSong.title}>
-                      {latestSong.title}
-                    </span>
-                  </span>
-                </Link>
-
-                <m.button
-                  type="button"
-                  className="about-drop__play"
-                  onClick={() => playSong(latestSong, orderedSongs)}
-                  aria-label={
-                    isLatestPlaying ? `Pause ${latestSong.title}` : `Play ${latestSong.title}`
-                  }
-                  aria-pressed={isLatestPlaying}
-                  whileTap={{ scale: 0.9 }}
-                  whileHover={{ scale: 1.06 }}
-                  transition={SPRING_SNAPPY}
-                >
-                  <PlayPauseIcon isPlaying={isLatestPlaying} size={17} />
-                </m.button>
-              </div>
-            </m.div>
-          ) : null}
+      {/* Full-viewport hero */}
+      <section ref={heroRef} className="poster-hero" aria-labelledby="about-heading">
+        <div className="poster-hero__media">
+          <m.img
+            src="/artist.jpg"
+            alt="Tabahi on the beat"
+            className="poster-hero__photo"
+            style={{ y: photoParallaxY }}
+            decoding="async"
+            fetchPriority="high"
+          />
         </div>
 
-        <m.figure className="about-portrait" {...revealProps(0.1)}>
-          <div className="about-portrait__glow" aria-hidden="true" />
-          <div className="about-portrait__frame">
-            {photoFailed ? (
-              <div className="about-portrait__placeholder" aria-label="Artist portrait placeholder">
-                <svg viewBox="0 0 120 120" width="96" height="96" fill="none" aria-hidden="true">
-                  <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="1.25" opacity="0.45" />
-                  <circle cx="60" cy="60" r="28" stroke="currentColor" strokeWidth="1.25" opacity="0.3" />
-                  <circle cx="60" cy="60" r="7" fill="currentColor" opacity="0.5" />
-                </svg>
-              </div>
-            ) : (
-              <img
-                src="/artist.jpg"
-                alt="Tabahi on the beat"
-                className="about-portrait__img"
-                decoding="async"
-                fetchPriority="high"
-                onError={() => setPhotoFailed(true)}
-              />
-            )}
+        <div className="poster-hero__content">
+          <m.p
+            className="poster-marker"
+            initial={prefersReduced ? false : { opacity: 0, rotate: -9, y: -10 }}
+            animate={{ opacity: 1, rotate: -4, y: 0 }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+          >
+            Hey, this is me,
+          </m.p>
+
+          <h1 id="about-heading" className="poster-title" aria-label="Tabahi on the beat">
+            <span className="poster-title__word" aria-hidden="true">
+              {TITLE_LETTERS.map((letter, idx) => (
+                <m.span
+                  key={`${letter}-${idx}`}
+                  className="poster-title__letter"
+                  initial={
+                    prefersReduced
+                      ? false
+                      : { opacity: 0, y: 54, scale: 1.18 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 26,
+                    delay: idx * 0.045,
+                  }}
+                >
+                  {letter}
+                </m.span>
+              ))}
+            </span>
+            <m.span
+              className="poster-title__outline"
+              aria-hidden="true"
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            >
+              ON THE BEAT
+            </m.span>
+          </h1>
+        </div>
+
+        {/* Optional transparent cutout layered above TABAHI when public/artist-cutout.png exists */}
+        {cutoutState !== 'missing' ? (
+          <div className="poster-hero__cutout-wrap" aria-hidden="true">
+            <m.img
+              src="/artist-cutout.png"
+              alt=""
+              className={
+                cutoutState === 'ready' ? 'poster-hero__cutout is-ready' : 'poster-hero__cutout'
+              }
+              style={{ y: photoParallaxY }}
+              onLoad={() => setCutoutState('ready')}
+              onError={() => setCutoutState('missing')}
+            />
           </div>
-        </m.figure>
+        ) : null}
+      </section>
+
+      {/* Tilted acid-lime marquee strip */}
+      <div className="poster-marquee-wrap" aria-hidden="true">
+        <div className={shouldMarquee ? 'poster-marquee is-running' : 'poster-marquee'}>
+          <div className="poster-marquee__track">
+            {MARQUEE_ITEMS.map((idx) => (
+              <span key={`a-${idx}`} className="poster-marquee__item">
+                TABAHI ON THE BEAT ✦
+              </span>
+            ))}
+          </div>
+          <div className="poster-marquee__track">
+            {MARQUEE_ITEMS.map((idx) => (
+              <span key={`b-${idx}`} className="poster-marquee__item">
+                TABAHI ON THE BEAT ✦
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
-    </section>
+
+      {/* Story + social rows + latest drop vinyl block */}
+      <div className="poster-body">
+        <section className="poster-story" aria-label="About">
+          <p className="poster-story__lead">
+            I make music. Earlier I used to send every new track to friends on WhatsApp, and it kept
+            filling up their phones. So I built my own spot. You get a link, press play, and tell
+            me what you think.
+          </p>
+          <p className="poster-story__note">Only I upload here, and every song is mine.</p>
+        </section>
+
+        <nav className="poster-links" aria-label="Social links">
+          <a
+            href={SOCIAL_LINKS.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="poster-row"
+          >
+            <span className="poster-row__fill" aria-hidden="true" />
+            <span className="poster-row__left">
+              <InstagramIcon />
+              <span className="poster-row__name">INSTAGRAM</span>
+            </span>
+            <ArrowUpRight size={36} className="poster-row__arrow" aria-hidden="true" />
+          </a>
+
+          <a
+            href={SOCIAL_LINKS.youtube}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="poster-row"
+          >
+            <span className="poster-row__fill" aria-hidden="true" />
+            <span className="poster-row__left">
+              <YouTubeIcon />
+              <span className="poster-row__name">YOUTUBE</span>
+            </span>
+            <ArrowUpRight size={36} className="poster-row__arrow" aria-hidden="true" />
+          </a>
+        </nav>
+
+        {latestSong ? (
+          <section className="poster-drop" aria-label="Latest drop">
+            <div className="poster-vinyl-stage">
+              <Link
+                to={`/song/${encodeURIComponent(latestSong.id)}`}
+                className="poster-vinyl-sleeve"
+                aria-label={`Open ${latestSong.title}`}
+              >
+                <img
+                  src={latestSong.coverUrl}
+                  alt={`Cover art for ${latestSong.title}`}
+                  className="poster-vinyl-sleeve__img"
+                  loading="lazy"
+                  decoding="async"
+                  width={240}
+                  height={240}
+                />
+              </Link>
+              <div
+                className={shouldSpin ? 'poster-vinyl is-spinning' : 'poster-vinyl'}
+                aria-hidden="true"
+              >
+                <img src={latestSong.coverUrl} alt="" className="poster-vinyl__label" />
+                <span className="poster-vinyl__hole" />
+              </div>
+            </div>
+
+            <div className="poster-drop__info">
+              <span className="poster-drop__marker">Latest drop</span>
+              <h2 className="poster-drop__title" title={latestSong.title}>
+                <Link
+                  to={`/song/${encodeURIComponent(latestSong.id)}`}
+                  className="poster-drop__title-link"
+                >
+                  {latestSong.title}
+                </Link>
+              </h2>
+              <m.button
+                type="button"
+                className="poster-drop__play"
+                onClick={() => playSong(latestSong, orderedSongs)}
+                aria-label={
+                  isLatestPlaying ? `Pause ${latestSong.title}` : `Play ${latestSong.title}`
+                }
+                aria-pressed={isLatestPlaying}
+                whileTap={{ scale: 0.94 }}
+                whileHover={{ scale: 1.03 }}
+                transition={SPRING_SNAPPY}
+              >
+                <PlayPauseIcon isPlaying={isLatestPlaying} size={20} />
+                <span>{isLatestPlaying ? 'PAUSE' : 'PLAY'}</span>
+              </m.button>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
   )
 }
