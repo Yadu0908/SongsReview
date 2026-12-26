@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell.tsx'
+import { AboutPage } from './pages/AboutPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SongDetailPage } from './pages/SongDetailPage.tsx'
 import { SongsPage } from './pages/SongsPage.tsx'
@@ -32,6 +33,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<SongsPage />} />
           <Route path="song/:id" element={<SongDetailPage />} />
+          <Route path="about" element={<AboutPage />} />
           <Route
             path="admin"
             element={

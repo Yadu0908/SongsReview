@@ -1,4 +1,4 @@
-import { Disc3, Shield } from 'lucide-react'
+import { Disc3, Info, Shield } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef } from 'react'
@@ -149,6 +149,17 @@ export function Sidebar({
             >
               <Disc3 size={18} aria-hidden="true" />
               {showLabels ? <span className="sidebar__label">Songs</span> : null}
+            </NavLink>
+            <NavLink
+              to="/about"
+              className={({ isActive }) =>
+                isActive ? 'sidebar__link is-active' : 'sidebar__link'
+              }
+              onClick={onCloseMobile}
+              title={collapsed && isDesktop ? 'About' : undefined}
+            >
+              <Info size={18} aria-hidden="true" />
+              {showLabels ? <span className="sidebar__label">About</span> : null}
             </NavLink>
           </nav>
         </div>
