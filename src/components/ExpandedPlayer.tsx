@@ -1,0 +1,411 @@
+import {
+  ChevronDown,
+  ExternalLink,
+  ListMusic,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import { AnimatePresence, type PanInfo } from 'motion/react'
+import * as m from 'motion/react-m'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { useCoverPalette } from '../hooks/useCoverPalette.ts'
+import { usePlayer } from '../hooks/usePlayer.ts'
+import { formatDuration, formatUploadDate } from '../utils/format.ts'
+import { COVER_LAYOUT_TRANSITION, EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { Equaliser } from './Equaliser.tsx'
+import { LiveGradient } from './LiveGradient.tsx'
+import { PlayPauseIcon } from './PlayPauseIcon.tsx'
+
+interface ExpandedPlayerProps {
+  open: boolean
+  onClose: () => void
+}
+
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 56rem)').matches : false,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 56rem)')
+    const onChange = () => setIsMobile(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  return isMobile
+}
+
+export function ExpandedPlayer({ open, onClose }: ExpandedPlayerProps) {
+  const {
+    currentSong,
+    upNext,
+    isPlaying,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    shuffle,
+    repeatMode,
+    playbackError,
+    playFromQueue,
+    togglePlayPause,
+    playPrevious,
+    playNext,
+    seekTo,
+    setVolume,
+    toggleMute,
+    toggleShuffle,
+    cycleRepeat,
+  } = usePlayer()
+
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  const closedByPopstateRef = useRef(false)
+  const closingForNavigationRef = useRef(false)
+  const pushedHistoryRef = useRef(false)
+  const isMobile = useIsMobileViewport()
+  const coverGlow = useCoverPalette(currentSong)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    closedByPopstateRef.current = false
+    closingForNavigationRef.current = false
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeBtnRef.current?.focus()
+
+    window.history.pushState({ srwExpandedPlayer: true }, '')
+    pushedHistoryRef.current = true
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCloseRef.current()
+      }
+    }
+
+    const handlePopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false
+        closedByPopstateRef.current = true
+        onCloseRef.current()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('popstate', handlePopState)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('popstate', handlePopState)
+      if (
+        pushedHistoryRef.current &&
+        !closedByPopstateRef.current &&
+        !closingForNavigationRef.current
+      ) {
+        pushedHistoryRef.current = false
+        window.history.back()
+      }
+    }
+  }, [open])
+
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > 110 || info.velocity.y > 480) {
+      onClose()
+    }
+  }
+
+  const safeDuration = duration > 0 ? duration : 0
+  const seekPercent = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0
+  const effectiveVolume = isMuted ? 0 : volume
+  const volumePercent = Math.round(effectiveVolume * 100)
+
+  const seekStyle = { '--range-fill': `${seekPercent}%` } as CSSProperties
+  const volumeStyle = { '--range-fill': `${volumePercent}%` } as CSSProperties
+  const VolumeIcon =
+    effectiveVolume === 0 ? VolumeX : effectiveVolume < 0.5 ? Volume1 : Volume2
+  const RepeatIcon = repeatMode === 'one' ? Repeat1 : Repeat
+  const repeatLabel =
+    repeatMode === 'off'
+      ? 'Repeat off'
+      : repeatMode === 'all'
+        ? 'Repeat all'
+        : 'Repeat one'
+
+  return (
+    <AnimatePresence>
+      {open && currentSong ? (
+        <m.div
+          key="expanded-player"
+          className="exp-player"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded audio player"
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 40 }}
+          transition={EASE_OUT_MED}
+          drag={isMobile ? 'y' : false}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.04, bottom: 0.55 }}
+          onDragEnd={handleDragEnd}
+        >
+          <LiveGradient glow={coverGlow} variant="player" />
+          <div className="exp-player__surface" />
+
+          <div className="exp-player__shell">
+            <div className="exp-player__handle" aria-hidden="true" />
+
+            <header className="exp-player__topbar">
+              <m.button
+                ref={closeBtnRef}
+                type="button"
+                className="icon-btn icon-btn--outlined"
+                onClick={onClose}
+                aria-label="Close expanded player"
+                whileTap={{ scale: 0.9 }}
+                transition={SPRING_SNAPPY}
+              >
+                <ChevronDown size={20} aria-hidden="true" />
+              </m.button>
+              <span className="exp-player__kicker">Now playing</span>
+              <Link
+                to={`/song/${encodeURIComponent(currentSong.id)}`}
+                className="btn btn--sm"
+                onClick={() => {
+                  closingForNavigationRef.current = true
+                  onClose()
+                }}
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                <span>Song page</span>
+              </Link>
+            </header>
+
+            <div className="exp-player__grid">
+              <div className="exp-player__stage">
+                <div className="exp-player__art-wrap">
+                  <m.img
+                    layoutId="active-song-cover"
+                    transition={COVER_LAYOUT_TRANSITION}
+                    src={currentSong.coverUrl}
+                    alt={`Cover art for ${currentSong.title}`}
+                    className="exp-player__art"
+                    width={400}
+                    height={400}
+                  />
+                </div>
+
+                <div className="exp-player__info">
+                  <h2 className="exp-player__title">{currentSong.title}</h2>
+                  <div className="exp-player__meta num">
+                    {playbackError ? (
+                      <span className="exp-player__error" role="alert">
+                        {playbackError}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="exp-player__status">
+                          <Equaliser playing={isPlaying} />
+                          <span>{isPlaying ? 'Playing' : 'Paused'}</span>
+                        </span>
+                        <span>{currentSong.audioFormat}</span>
+                        <time dateTime={currentSong.uploadedAt}>
+                          {formatUploadDate(currentSong.uploadedAt)}
+                        </time>
+                      </>
+                    )}
+                  </div>
+                  {currentSong.description ? (
+                    <p className="exp-player__description">{currentSong.description}</p>
+                  ) : null}
+                </div>
+
+                <div className="exp-player__timeline">
+                  <input
+                    type="range"
+                    className="studio-range"
+                    style={seekStyle}
+                    min={0}
+                    max={safeDuration || 1}
+                    step={0.1}
+                    value={Math.min(currentTime, safeDuration || 0)}
+                    disabled={safeDuration === 0}
+                    onChange={(event) => seekTo(Number(event.target.value))}
+                    aria-label="Seek"
+                    aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(safeDuration)}`}
+                  />
+                  <div className="exp-player__times num">
+                    <span>{formatDuration(currentTime)}</span>
+                    <span>{formatDuration(safeDuration)}</span>
+                  </div>
+                </div>
+
+                <div className="exp-player__controls">
+                  <m.button
+                    type="button"
+                    className={
+                      shuffle
+                        ? 'icon-btn exp-player__mode-btn is-active'
+                        : 'icon-btn exp-player__mode-btn'
+                    }
+                    onClick={toggleShuffle}
+                    aria-label={shuffle ? 'Disable shuffle' : 'Enable shuffle'}
+                    aria-pressed={shuffle}
+                    title="Shuffle"
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <Shuffle size={18} aria-hidden="true" />
+                  </m.button>
+
+                  <m.button
+                    type="button"
+                    className="icon-btn exp-player__skip-btn"
+                    onClick={playPrevious}
+                    aria-label="Previous song"
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <SkipBack size={22} fill="currentColor" aria-hidden="true" />
+                  </m.button>
+
+                  <m.button
+                    type="button"
+                    className="exp-player__play-btn"
+                    onClick={togglePlayPause}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.05 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <PlayPauseIcon isPlaying={isPlaying} size={26} />
+                  </m.button>
+
+                  <m.button
+                    type="button"
+                    className="icon-btn exp-player__skip-btn"
+                    onClick={playNext}
+                    aria-label="Next song"
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <SkipForward size={22} fill="currentColor" aria-hidden="true" />
+                  </m.button>
+
+                  <m.button
+                    type="button"
+                    className={
+                      repeatMode !== 'off'
+                        ? 'icon-btn exp-player__mode-btn is-active'
+                        : 'icon-btn exp-player__mode-btn'
+                    }
+                    onClick={cycleRepeat}
+                    aria-label={repeatLabel}
+                    aria-pressed={repeatMode !== 'off'}
+                    title={repeatLabel}
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <RepeatIcon size={18} aria-hidden="true" />
+                  </m.button>
+                </div>
+
+                <div className="exp-player__volume">
+                  <m.button
+                    type="button"
+                    className="icon-btn"
+                    onClick={toggleMute}
+                    aria-label={isMuted || volume === 0 ? 'Unmute volume' : 'Mute volume'}
+                    whileTap={{ scale: 0.9 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <VolumeIcon size={18} aria-hidden="true" />
+                  </m.button>
+                  <input
+                    type="range"
+                    className="studio-range exp-player__volume-range"
+                    style={volumeStyle}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={effectiveVolume}
+                    onChange={(event) => setVolume(Number(event.target.value))}
+                    aria-label="Volume"
+                    aria-valuetext={`${volumePercent} percent`}
+                  />
+                  <span className="exp-player__volume-pct num">{volumePercent}%</span>
+                </div>
+              </div>
+
+              <aside className="exp-player__queue" aria-label="Up next">
+                <div className="exp-player__queue-head">
+                  <span className="exp-player__queue-title">
+                    <ListMusic size={16} aria-hidden="true" />
+                    <span>Up next</span>
+                  </span>
+                  <span className="exp-player__queue-count num">
+                    {upNext.length} {upNext.length === 1 ? 'track' : 'tracks'}
+                  </span>
+                </div>
+
+                {upNext.length === 0 ? (
+                  <p className="exp-player__queue-empty">
+                    No other tracks queued right now.
+                  </p>
+                ) : (
+                  <ul className="exp-player__queue-list">
+                    {upNext.map((track) => (
+                      <li key={track.id}>
+                        <m.button
+                          type="button"
+                          className="exp-player__queue-item"
+                          onClick={() => playFromQueue(track.id)}
+                          whileTap={{ scale: 0.985 }}
+                          transition={SPRING_SNAPPY}
+                        >
+                          <img
+                            src={track.coverUrl}
+                            alt=""
+                            className="exp-player__queue-cover"
+                            width={42}
+                            height={42}
+                          />
+                          <span className="exp-player__queue-meta">
+                            <span className="exp-player__queue-name">{track.title}</span>
+                            <span className="exp-player__queue-sub num">
+                              {track.audioFormat}
+                              {track.durationSeconds > 0
+                                ? `  ${formatDuration(track.durationSeconds)}`
+                                : ''}
+                            </span>
+                          </span>
+                        </m.button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </aside>
+            </div>
+          </div>
+        </m.div>
+      ) : null}
+    </AnimatePresence>
+  )
+}

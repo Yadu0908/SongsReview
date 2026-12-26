@@ -23,6 +23,7 @@ import { usePlayer } from '../hooks/usePlayer.ts'
 import { formatDuration } from '../utils/format.ts'
 import { COVER_LAYOUT_TRANSITION, EASE_OUT_FAST, SPRING_SNAPPY } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
+import { ExpandedPlayer } from './ExpandedPlayer.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
 export function PlayerBar() {
@@ -94,12 +95,13 @@ export function PlayerBar() {
     .join(' ')
 
   return (
-    <footer
-      className={barClasses}
-      style={glowStyle(coverGlow)}
-      aria-label="Audio player"
-      onClick={handleBarClick}
-    >
+    <>
+      <footer
+        className={barClasses}
+        style={glowStyle(coverGlow)}
+        aria-label="Audio player"
+        onClick={handleBarClick}
+      >
       <div className="player-bar__glow" aria-hidden="true" />
 
       {/* Thin edge-hugging progress line */}
@@ -263,6 +265,9 @@ export function PlayerBar() {
           <ChevronUp size={18} aria-hidden="true" />
         </m.button>
       </div>
-    </footer>
+      </footer>
+
+      <ExpandedPlayer open={isExpanded} onClose={handleCloseExpanded} />
+    </>
   )
 }
