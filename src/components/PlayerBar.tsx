@@ -17,6 +17,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { glowStyle, useCoverPalette } from '../hooks/useCoverPalette.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
@@ -43,9 +44,20 @@ export function PlayerBar() {
   } = usePlayer()
 
   const [volumeOpen, setVolumeOpen] = useState(false)
+  const [isDraggingVolume, setIsDraggingVolume] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
+  const volumeWrapRef = useRef<HTMLDivElement | null>(null)
+  const volumeBtnRef = useRef<HTMLButtonElement | null>(null)
   const expandBtnRef = useRef<HTMLButtonElement | null>(null)
+  const hoverCloseTimerRef = useRef<number | null>(null)
   const coverGlow = useCoverPalette(currentSong)
+
+  const clearHoverCloseTimer = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current)
+      hoverCloseTimerRef.current = null
+    }
+  }, [])
 
   const handleCloseExpanded = useCallback(() => {
     setIsExpanded(false)
@@ -59,6 +71,49 @@ export function PlayerBar() {
     }
     return undefined
   }, [currentSong, isExpanded])
+
+  useEffect(() => {
+    return () => clearHoverCloseTimer()
+  }, [clearHoverCloseTimer])
+
+  useEffect(() => {
+    if (!isDraggingVolume) {
+      return
+    }
+    const endDrag = () => setIsDraggingVolume(false)
+    window.addEventListener('pointerup', endDrag)
+    window.addEventListener('pointercancel', endDrag)
+    return () => {
+      window.removeEventListener('pointerup', endDrag)
+      window.removeEventListener('pointercancel', endDrag)
+    }
+  }, [isDraggingVolume])
+
+  useEffect(() => {
+    if (!volumeOpen) {
+      return
+    }
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      if (isDraggingVolume) {
+        return
+      }
+      if (!volumeWrapRef.current?.contains(event.target as Node | null)) {
+        setVolumeOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setVolumeOpen(false)
+        volumeBtnRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', handleOutsidePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [volumeOpen, isDraggingVolume])
 
   const safeDuration = duration > 0 ? duration : 0
   const progressRatio = safeDuration > 0 ? Math.min(1, currentTime / safeDuration) : 0
@@ -80,10 +135,40 @@ export function PlayerBar() {
     setIsExpanded(true)
   }
 
+  const handleVolumePointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') {
+      clearHoverCloseTimer()
+      setVolumeOpen(true)
+    }
+  }
+
+  const handleVolumePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || isDraggingVolume) {
+      return
+    }
+    clearHoverCloseTimer()
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      if (!volumeWrapRef.current?.contains(document.activeElement)) {
+        setVolumeOpen(false)
+      }
+    }, 160)
+  }
+
   const handleVolumeBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (isDraggingVolume) {
+      return
+    }
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
       setVolumeOpen(false)
     }
+  }
+
+  const handleVolumeButtonClick = () => {
+    if (!volumeOpen) {
+      setVolumeOpen(true)
+      return
+    }
+    toggleMute()
   }
 
   const barClasses = [
@@ -102,169 +187,184 @@ export function PlayerBar() {
         aria-label="Audio player"
         onClick={handleBarClick}
       >
-      <div className="player-bar__glow" aria-hidden="true" />
+        <div className="player-bar__glow" aria-hidden="true" />
 
-      {/* Thin edge-hugging progress line */}
-      <div className="player-bar__progress-track" aria-hidden="true">
-        <div
-          className="player-bar__progress-fill"
-          style={{ transform: `scaleX(${progressRatio})` }}
-        />
-      </div>
+        {/* Thin edge-hugging progress line */}
+        <div className="player-bar__progress-track" aria-hidden="true">
+          <div
+            className="player-bar__progress-fill"
+            style={{ transform: `scaleX(${progressRatio})` }}
+          />
+        </div>
 
-      <div className="player-bar__track">
-        {currentSong ? (
-          <>
-            <div className="player-bar__cover-slot">
-              {!isExpanded ? (
-                <m.img
-                  layoutId="active-song-cover"
-                  transition={COVER_LAYOUT_TRANSITION}
-                  src={currentSong.coverUrl}
-                  alt={`Cover for ${currentSong.title}`}
-                  className="player-bar__cover"
-                  width={48}
-                  height={48}
-                />
-              ) : (
-                <div className="player-bar__cover player-bar__cover--ghost" aria-hidden="true" />
-              )}
-            </div>
-            <div className="player-bar__meta">
-              <span className="player-bar__title">{currentSong.title}</span>
-              <span
-                className={
-                  playbackError ? 'player-bar__sub player-bar__sub--error' : 'player-bar__sub'
-                }
-                role={playbackError ? 'alert' : undefined}
-              >
-                {playbackError ? (
-                  playbackError
+        <div className="player-bar__track">
+          {currentSong ? (
+            <>
+              <div className="player-bar__cover-slot">
+                {!isExpanded ? (
+                  <m.img
+                    layoutId="active-song-cover"
+                    transition={COVER_LAYOUT_TRANSITION}
+                    src={currentSong.coverUrl}
+                    alt={`Cover for ${currentSong.title}`}
+                    className="player-bar__cover"
+                    width={48}
+                    height={48}
+                  />
                 ) : (
-                  <>
-                    <Equaliser playing={isPlaying} />
-                    <span>{isPlaying ? 'Playing' : 'Paused'}</span>
-                    <span className="player-bar__meta-time num">
-                      {formatDuration(currentTime)} / {formatDuration(safeDuration)}
-                    </span>
-                  </>
+                  <div className="player-bar__cover player-bar__cover--ghost" aria-hidden="true" />
                 )}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="player-bar__cover player-bar__cover--empty" aria-hidden="true">
-              <Disc3 size={20} />
-            </div>
-            <div className="player-bar__meta">
-              <span className="player-bar__title player-bar__title--idle">Nothing playing</span>
-              <span className="player-bar__sub">Pick a song to start listening</span>
-            </div>
-          </>
-        )}
-      </div>
+              </div>
+              <div className="player-bar__meta">
+                <span className="player-bar__title" title={currentSong.title}>
+                  {currentSong.title}
+                </span>
+                <span
+                  className={
+                    playbackError ? 'player-bar__sub player-bar__sub--error' : 'player-bar__sub'
+                  }
+                  role={playbackError ? 'alert' : undefined}
+                >
+                  {playbackError ? (
+                    playbackError
+                  ) : (
+                    <>
+                      <Equaliser playing={isPlaying} />
+                      <span>{isPlaying ? 'Playing' : 'Paused'}</span>
+                      <span className="player-bar__meta-time num">
+                        {formatDuration(currentTime)} / {formatDuration(safeDuration)}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="player-bar__cover player-bar__cover--empty" aria-hidden="true">
+                <Disc3 size={20} />
+              </div>
+              <div className="player-bar__meta">
+                <span className="player-bar__title player-bar__title--idle">Nothing playing</span>
+                <span className="player-bar__sub">Pick a song to start listening</span>
+              </div>
+            </>
+          )}
+        </div>
 
-      <div className="player-bar__controls" data-player-control>
-        <m.button
-          type="button"
-          className="icon-btn player-bar__skip-btn"
-          onClick={playPrevious}
-          disabled={!currentSong}
-          aria-label="Previous song"
-          whileTap={{ scale: 0.9 }}
-          transition={SPRING_SNAPPY}
-        >
-          <SkipBack size={17} fill="currentColor" aria-hidden="true" />
-        </m.button>
-
-        <m.button
-          type="button"
-          className="player-bar__play-btn"
-          onClick={togglePlayPause}
-          disabled={!currentSong}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          whileTap={{ scale: 0.92 }}
-          whileHover={currentSong ? { scale: 1.05 } : undefined}
-          transition={SPRING_SNAPPY}
-        >
-          <PlayPauseIcon isPlaying={isPlaying} size={18} />
-        </m.button>
-
-        <m.button
-          type="button"
-          className="icon-btn player-bar__skip-btn"
-          onClick={playNext}
-          disabled={!currentSong}
-          aria-label="Next song"
-          whileTap={{ scale: 0.9 }}
-          transition={SPRING_SNAPPY}
-        >
-          <SkipForward size={17} fill="currentColor" aria-hidden="true" />
-        </m.button>
-      </div>
-
-      <div className="player-bar__right" data-player-control>
-        <div
-          className="player-bar__volume"
-          onMouseEnter={() => setVolumeOpen(true)}
-          onMouseLeave={() => setVolumeOpen(false)}
-          onFocus={() => setVolumeOpen(true)}
-          onBlur={handleVolumeBlur}
-        >
-          <AnimatePresence>
-            {volumeOpen ? (
-              <m.div
-                className="player-bar__volume-popover"
-                initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                transition={EASE_OUT_FAST}
-              >
-                <input
-                  type="range"
-                  className="studio-range player-bar__volume-range"
-                  style={volumeStyle}
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={effectiveVolume}
-                  onChange={(event) => setVolume(Number(event.target.value))}
-                  aria-label="Volume"
-                  aria-valuetext={`${volumePercent} percent`}
-                />
-              </m.div>
-            ) : null}
-          </AnimatePresence>
-
+        <div className="player-bar__controls" data-player-control>
           <m.button
             type="button"
-            className="icon-btn player-bar__mute-btn"
-            onClick={toggleMute}
-            aria-label={isMuted || volume === 0 ? 'Unmute volume' : 'Mute volume'}
-            aria-expanded={volumeOpen}
+            className="icon-btn player-bar__skip-btn"
+            onClick={playPrevious}
+            disabled={!currentSong}
+            aria-label="Previous song"
             whileTap={{ scale: 0.9 }}
             transition={SPRING_SNAPPY}
           >
-            <VolumeIcon size={17} aria-hidden="true" />
+            <SkipBack size={17} fill="currentColor" aria-hidden="true" />
+          </m.button>
+
+          <m.button
+            type="button"
+            className="player-bar__play-btn"
+            onClick={togglePlayPause}
+            disabled={!currentSong}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            whileTap={{ scale: 0.92 }}
+            whileHover={currentSong ? { scale: 1.05 } : undefined}
+            transition={SPRING_SNAPPY}
+          >
+            <PlayPauseIcon isPlaying={isPlaying} size={18} />
+          </m.button>
+
+          <m.button
+            type="button"
+            className="icon-btn player-bar__skip-btn"
+            onClick={playNext}
+            disabled={!currentSong}
+            aria-label="Next song"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING_SNAPPY}
+          >
+            <SkipForward size={17} fill="currentColor" aria-hidden="true" />
           </m.button>
         </div>
 
-        <m.button
-          ref={expandBtnRef}
-          type="button"
-          className="icon-btn player-bar__expand-btn"
-          disabled={!currentSong}
-          onClick={() => (isExpanded ? handleCloseExpanded() : setIsExpanded(true))}
-          aria-label="Expand player"
-          aria-expanded={isExpanded}
-          title="Expand player"
-          whileTap={{ scale: 0.9 }}
-          transition={SPRING_SNAPPY}
-        >
-          <ChevronUp size={18} aria-hidden="true" />
-        </m.button>
-      </div>
+        <div className="player-bar__right" data-player-control>
+          <div
+            ref={volumeWrapRef}
+            className="player-bar__volume"
+            onPointerEnter={handleVolumePointerEnter}
+            onPointerLeave={handleVolumePointerLeave}
+            onFocus={() => setVolumeOpen(true)}
+            onBlur={handleVolumeBlur}
+          >
+            <AnimatePresence>
+              {volumeOpen ? (
+                <m.div
+                  key="volume-vertical-popover"
+                  className="player-bar__volume-popover"
+                  initial={{ opacity: 0, y: 12, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.94 }}
+                  transition={EASE_OUT_FAST}
+                >
+                  <span className="player-bar__volume-value num" aria-hidden="true">
+                    {volumePercent}%
+                  </span>
+                  <input
+                    type="range"
+                    className="volume-vertical"
+                    style={volumeStyle}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={effectiveVolume}
+                    onPointerDown={() => setIsDraggingVolume(true)}
+                    onChange={(event) => setVolume(Number(event.target.value))}
+                    aria-label="Volume"
+                    aria-valuetext={`${volumePercent} percent`}
+                  />
+                </m.div>
+              ) : null}
+            </AnimatePresence>
+
+            <m.button
+              ref={volumeBtnRef}
+              type="button"
+              className="icon-btn player-bar__mute-btn"
+              onClick={handleVolumeButtonClick}
+              aria-label={
+                !volumeOpen
+                  ? 'Open volume control'
+                  : isMuted || volume === 0
+                    ? 'Unmute volume'
+                    : 'Mute volume'
+              }
+              aria-expanded={volumeOpen}
+              whileTap={{ scale: 0.9 }}
+              transition={SPRING_SNAPPY}
+            >
+              <VolumeIcon size={17} aria-hidden="true" />
+            </m.button>
+          </div>
+
+          <m.button
+            ref={expandBtnRef}
+            type="button"
+            className="icon-btn player-bar__expand-btn"
+            disabled={!currentSong}
+            onClick={() => (isExpanded ? handleCloseExpanded() : setIsExpanded(true))}
+            aria-label="Expand player"
+            aria-expanded={isExpanded}
+            title="Expand player"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING_SNAPPY}
+          >
+            <ChevronUp size={18} aria-hidden="true" />
+          </m.button>
+        </div>
       </footer>
 
       <ExpandedPlayer open={isExpanded} onClose={handleCloseExpanded} />
