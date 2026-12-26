@@ -2,7 +2,7 @@ import * as m from 'motion/react-m'
 import { Link } from 'react-router-dom'
 import type { Song } from '../types/song.ts'
 import { formatUploadDate } from '../utils/format.ts'
-import { EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import { EASE_OUT_MED, SPRING_SNAPPY, STAGGER_STEP, VIEWPORT_ONCE } from '../utils/motionPresets.ts'
 import { Equaliser } from './Equaliser.tsx'
 import { PlayPauseIcon } from './PlayPauseIcon.tsx'
 
@@ -24,19 +24,19 @@ export function SongCard({
   const showPause = isCurrent && isPlaying
 
   return (
-    <m.article
-      className={isCurrent ? 'song-card is-current' : 'song-card'}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.985 }}
-      transition={{
-        ...EASE_OUT_MED,
-        delay: Math.min(index, 8) * 0.035,
-        y: SPRING_SNAPPY,
-        scale: SPRING_SNAPPY,
-      }}
+    <m.div
+      className="song-card-reveal"
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={VIEWPORT_ONCE}
+      transition={{ ...EASE_OUT_MED, delay: Math.min(index, 6) * STAGGER_STEP }}
     >
+      <m.article
+        className={isCurrent ? 'song-card is-current' : 'song-card'}
+        whileHover={{ y: -4 }}
+        whileTap={{ scale: 0.985 }}
+        transition={SPRING_SNAPPY}
+      >
       <div className="song-card__media">
         <Link
           to={`/song/${encodeURIComponent(song.id)}`}
@@ -82,6 +82,7 @@ export function SongCard({
           {formatUploadDate(song.uploadedAt)}
         </time>
       </div>
-    </m.article>
+      </m.article>
+    </m.div>
   )
 }

@@ -34,6 +34,7 @@ import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
+import { RevealSection } from '../components/RevealSection.tsx'
 import { EmptyState, ErrorState } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
@@ -555,7 +556,8 @@ export default function AdminPage() {
         </form>
       </section>
 
-      <section className="admin-section" aria-labelledby="stats-heading">
+      <RevealSection>
+        <section className="admin-section" aria-labelledby="stats-heading">
         <div className="admin-section__head">
           <h2 id="stats-heading">Listen stats</h2>
           <span className="admin-section__note">Demo data from this browser</span>
@@ -584,9 +586,11 @@ export default function AdminPage() {
           A play counts after 30 seconds or half the song, whichever is shorter. A full listen
           requires at least 90% actually played; seeking forward does not count.
         </p>
-      </section>
+        </section>
+      </RevealSection>
 
-      <section className="admin-section" aria-labelledby="manage-heading">
+      <RevealSection>
+        <section className="admin-section" aria-labelledby="manage-heading">
         <div className="admin-section__head">
           <h2 id="manage-heading">Uploaded songs</h2>
           {songs ? (
@@ -911,7 +915,8 @@ export default function AdminPage() {
             })}
           </ul>
         ) : null}
-      </section>
+        </section>
+      </RevealSection>
 
       <ConfirmDialog
         open={pendingDelete !== null}

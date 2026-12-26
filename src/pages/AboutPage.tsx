@@ -3,15 +3,21 @@ import { useReducedMotion, useScroll, useTransform } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Marquee } from '../components/Marquee.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
+import { RevealSection } from '../components/RevealSection.tsx'
+import { SpinningVinyl } from '../components/SpinningVinyl.tsx'
 import { SOCIAL_LINKS } from '../config/links.ts'
-import { useDocumentVisible } from '../hooks/useDocumentVisible.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
-import { SPRING_SNAPPY } from '../utils/motionPresets.ts'
+import {
+  EASE_OUT_MED,
+  SPRING_SNAPPY,
+  STAGGER_STEP,
+  VIEWPORT_ONCE,
+} from '../utils/motionPresets.ts'
 
 const TITLE_LETTERS = ['T', 'A', 'B', 'A', 'H', 'I'] as const
-const MARQUEE_ITEMS = Array.from({ length: 8 }, (_, i) => i)
 
 function InstagramIcon() {
   return (
@@ -60,7 +66,6 @@ export function AboutPage() {
   const [isMobileHero, setIsMobileHero] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 56rem)').matches : false,
   )
-  const isVisible = useDocumentVisible()
   const prefersReduced = useReducedMotion()
   const { data: songs } = useSongs(false)
   const { currentSong, isPlaying, playSong } = usePlayer()
@@ -79,7 +84,7 @@ export function AboutPage() {
   const photoParallaxY = useTransform(
     scrollYProgress,
     [0, 1],
-    prefersReduced || isMobileHero ? ['0%', '0%'] : ['0%', '14%'],
+    prefersReduced ? ['0%', '0%'] : isMobileHero ? ['0%', '6%'] : ['0%', '14%'],
   )
 
   const orderedSongs = useMemo(() => {
@@ -94,8 +99,6 @@ export function AboutPage() {
   const latestSong = orderedSongs[0] ?? null
   const isLatestCurrent = latestSong !== null && currentSong?.id === latestSong.id
   const isLatestPlaying = isLatestCurrent && isPlaying
-  const shouldSpin = isLatestPlaying && isVisible && !prefersReduced
-  const shouldMarquee = isVisible && !prefersReduced
 
   return (
     <div className="poster-page">
@@ -126,7 +129,7 @@ export function AboutPage() {
             className="poster-marker"
             initial={prefersReduced ? false : { opacity: 0, rotate: -9, y: -10 }}
             animate={{ opacity: 1, rotate: -4, y: 0 }}
-            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+            transition={EASE_OUT_MED}
           >
             Hey, this is me,
           </m.p>
@@ -140,14 +143,12 @@ export function AboutPage() {
                   initial={
                     prefersReduced
                       ? false
-                      : { opacity: 0, y: 54, scale: 1.18 }
+                      : { opacity: 0, y: 40, scale: 1.1 }
                   }
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{
-                    type: 'spring',
-                    stiffness: 420,
-                    damping: 26,
-                    delay: idx * 0.045,
+                    ...SPRING_SNAPPY,
+                    delay: idx * STAGGER_STEP,
                   }}
                 >
                   {letter}
@@ -157,9 +158,9 @@ export function AboutPage() {
             <m.span
               className="poster-title__outline"
               aria-hidden="true"
-              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.38, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ ...EASE_OUT_MED, delay: TITLE_LETTERS.length * STAGGER_STEP }}
             >
               ON THE BEAT
             </m.span>
@@ -183,43 +184,52 @@ export function AboutPage() {
         ) : null}
       </section>
 
-      {/* Tilted acid-lime marquee strip */}
-      <div className="poster-marquee-wrap" aria-hidden="true">
-        <div className={shouldMarquee ? 'poster-marquee is-running' : 'poster-marquee'}>
-          <div className="poster-marquee__track">
-            {MARQUEE_ITEMS.map((idx) => (
-              <span key={`a-${idx}`} className="poster-marquee__item">
-                TABAHI ON THE BEAT ✦
-              </span>
-            ))}
-          </div>
-          <div className="poster-marquee__track">
-            {MARQUEE_ITEMS.map((idx) => (
-              <span key={`b-${idx}`} className="poster-marquee__item">
-                TABAHI ON THE BEAT ✦
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* Tilted acid-lime marquee strip reacting gently to scroll velocity */}
+      <Marquee
+        text="TABAHI ON THE BEAT ✦"
+        wrapClassName="poster-marquee-wrap"
+        trackClassName="poster-marquee"
+        trackInnerClassName="poster-marquee__track"
+        itemClassName="poster-marquee__item"
+        baseSpeedPct={2.27}
+        reactToScroll
+      />
 
       {/* Story + social rows + latest drop vinyl block */}
       <div className="poster-body">
         <section className="poster-story" aria-label="About">
-          <p className="poster-story__lead">
+          <m.p
+            className="poster-story__lead"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={EASE_OUT_MED}
+          >
             I make music. Earlier I used to send every new track to friends on WhatsApp, and it kept
             filling up their phones. So I built my own spot. You get a link, press play, and tell
             me what you think.
-          </p>
-          <p className="poster-story__note">Only I upload here, and every song is mine.</p>
+          </m.p>
+          <m.p
+            className="poster-story__note"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ ...EASE_OUT_MED, delay: STAGGER_STEP * 2 }}
+          >
+            Only I upload here, and every song is mine.
+          </m.p>
         </section>
 
         <nav className="poster-links" aria-label="Social links">
-          <a
+          <m.a
             href={SOCIAL_LINKS.instagram}
             target="_blank"
             rel="noopener noreferrer"
             className="poster-row"
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={EASE_OUT_MED}
           >
             <span className="poster-row__fill" aria-hidden="true" />
             <span className="poster-row__left">
@@ -227,13 +237,17 @@ export function AboutPage() {
               <span className="poster-row__name">INSTAGRAM</span>
             </span>
             <ArrowUpRight size={36} className="poster-row__arrow" aria-hidden="true" />
-          </a>
+          </m.a>
 
-          <a
+          <m.a
             href={SOCIAL_LINKS.youtube}
             target="_blank"
             rel="noopener noreferrer"
             className="poster-row"
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ ...EASE_OUT_MED, delay: STAGGER_STEP * 1.5 }}
           >
             <span className="poster-row__fill" aria-hidden="true" />
             <span className="poster-row__left">
@@ -241,63 +255,62 @@ export function AboutPage() {
               <span className="poster-row__name">YOUTUBE</span>
             </span>
             <ArrowUpRight size={36} className="poster-row__arrow" aria-hidden="true" />
-          </a>
+          </m.a>
         </nav>
 
         {latestSong ? (
-          <section className="poster-drop" aria-label="Latest drop">
-            <div className="poster-vinyl-stage">
-              <Link
-                to={`/song/${encodeURIComponent(latestSong.id)}`}
-                className="poster-vinyl-sleeve"
-                aria-label={`Open ${latestSong.title}`}
-              >
-                <img
-                  src={latestSong.coverUrl}
-                  alt={`Cover art for ${latestSong.title}`}
-                  className="poster-vinyl-sleeve__img"
-                  loading="lazy"
-                  decoding="async"
-                  width={240}
-                  height={240}
-                />
-              </Link>
-              <div
-                className={shouldSpin ? 'poster-vinyl is-spinning' : 'poster-vinyl'}
-                aria-hidden="true"
-              >
-                <img src={latestSong.coverUrl} alt="" className="poster-vinyl__label" />
-                <span className="poster-vinyl__hole" />
-              </div>
-            </div>
-
-            <div className="poster-drop__info">
-              <span className="poster-drop__marker">Latest drop</span>
-              <h2 className="poster-drop__title" title={latestSong.title}>
+          <RevealSection>
+            <section className="poster-drop" aria-label="Latest drop">
+              <div className="poster-vinyl-stage">
                 <Link
                   to={`/song/${encodeURIComponent(latestSong.id)}`}
-                  className="poster-drop__title-link"
+                  className="poster-vinyl-sleeve"
+                  aria-label={`Open ${latestSong.title}`}
                 >
-                  {latestSong.title}
+                  <img
+                    src={latestSong.coverUrl}
+                    alt={`Cover art for ${latestSong.title}`}
+                    className="poster-vinyl-sleeve__img"
+                    loading="lazy"
+                    decoding="async"
+                    width={240}
+                    height={240}
+                  />
                 </Link>
-              </h2>
-              <m.button
-                type="button"
-                className="poster-drop__play"
-                onClick={() => playSong(latestSong, orderedSongs)}
-                aria-label={
-                  isLatestPlaying ? `Pause ${latestSong.title}` : `Play ${latestSong.title}`
-                }
-                aria-pressed={isLatestPlaying}
-                whileTap={{ scale: 0.94 }}
-                whileHover={{ scale: 1.03 }}
-                transition={SPRING_SNAPPY}
-              >
-                <PlayPauseIcon isPlaying={isLatestPlaying} size={20} />
-                <span>{isLatestPlaying ? 'PAUSE' : 'PLAY'}</span>
-              </m.button>
-            </div>
-          </section>
+                <SpinningVinyl spinning={isLatestPlaying} className="poster-vinyl">
+                  <img src={latestSong.coverUrl} alt="" className="poster-vinyl__label" />
+                  <span className="poster-vinyl__hole" />
+                </SpinningVinyl>
+              </div>
+
+              <div className="poster-drop__info">
+                <span className="poster-drop__marker">Latest drop</span>
+                <h2 className="poster-drop__title" title={latestSong.title}>
+                  <Link
+                    to={`/song/${encodeURIComponent(latestSong.id)}`}
+                    className="poster-drop__title-link"
+                  >
+                    {latestSong.title}
+                  </Link>
+                </h2>
+                <m.button
+                  type="button"
+                  className="poster-drop__play"
+                  onClick={() => playSong(latestSong, orderedSongs)}
+                  aria-label={
+                    isLatestPlaying ? `Pause ${latestSong.title}` : `Play ${latestSong.title}`
+                  }
+                  aria-pressed={isLatestPlaying}
+                  whileTap={{ scale: 0.94 }}
+                  whileHover={{ scale: 1.03 }}
+                  transition={SPRING_SNAPPY}
+                >
+                  <PlayPauseIcon isPlaying={isLatestPlaying} size={20} />
+                  <span>{isLatestPlaying ? 'PAUSE' : 'PLAY'}</span>
+                </m.button>
+              </div>
+            </section>
+          </RevealSection>
         ) : null}
       </div>
     </div>

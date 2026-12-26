@@ -17,16 +17,7 @@
   line-height: 0.94;
 }
 
-/* Slim acid-lime marquee strip */
-@keyframes srw-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
+/* Slim acid-lime marquee strip (driven by Motion) */
 .songs-marquee-wrap {
   width: 100%;
   background: var(--color-accent);
@@ -40,10 +31,6 @@
   display: flex;
   width: max-content;
   will-change: transform;
-}
-
-.songs-marquee.is-running {
-  animation: srw-marquee 26s linear infinite;
 }
 
 .songs-marquee__track {
@@ -61,16 +48,7 @@
   white-space: nowrap;
 }
 
-/* Bold poster Latest Drop block with spinning vinyl */
-@keyframes srw-vinyl-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* Bold poster Latest Drop block with spinning vinyl (driven by Motion) */
 .latest-drop {
   position: relative;
   overflow: hidden;
@@ -135,10 +113,6 @@
     var(--color-paper-2) 5px
   );
   box-shadow: var(--shadow-part);
-}
-
-.latest-drop__vinyl.is-spinning {
-  animation: srw-vinyl-spin 3.2s linear infinite;
 }
 
 .latest-drop__vinyl-label {
@@ -291,8 +265,14 @@
   gap: var(--space-md);
 }
 
+.song-card-reveal {
+  min-width: 0;
+  display: flex;
+}
+
 /* Song card — lightweight translucent glass (no heavy blur per card for 60fps scrolling) */
 .song-card {
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -366,30 +346,23 @@
   opacity: 1;
   transition:
     opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
     background-color var(--dur-micro) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .song-card__play-btn {
     opacity: 0;
-    transform: translateY(6px);
   }
 
   .song-card:hover .song-card__play-btn,
   .song-card:focus-within .song-card__play-btn,
   .song-card.is-current .song-card__play-btn {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .song-card__play-btn:hover {
   background: var(--color-accent-hover);
-}
-
-.song-card__play-btn:active {
-  transform: translateY(1px);
 }
 
 .song-card__body {
@@ -726,13 +699,6 @@
   .detail-description {
     text-align: left;
     align-self: stretch;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .songs-marquee.is-running,
-  .latest-drop__vinyl.is-spinning {
-    animation: none;
   }
 }
 

@@ -1,25 +1,22 @@
-import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
+import { Marquee } from '../components/Marquee.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
+import { RevealSection } from '../components/RevealSection.tsx'
 import { SongCard } from '../components/SongCard.tsx'
+import { SpinningVinyl } from '../components/SpinningVinyl.tsx'
 import { EmptyState, ErrorState, SongsGridSkeleton } from '../components/StateViews.tsx'
-import { useDocumentVisible } from '../hooks/useDocumentVisible.ts'
 import { usePlayer } from '../hooks/usePlayer.ts'
 import { useSongs } from '../hooks/useSongs.ts'
 import { formatDuration, formatUploadDate } from '../utils/format.ts'
 import { groupSongsByAge } from '../utils/grouping.ts'
-import { EASE_OUT_MED, SPRING_SNAPPY } from '../utils/motionPresets.ts'
-
-const MARQUEE_ITEMS = Array.from({ length: 8 }, (_, i) => i)
+import { EASE_OUT_MED, SPRING_SNAPPY, VIEWPORT_ONCE } from '../utils/motionPresets.ts'
 
 export function SongsPage() {
   const { data: songs, isLoading, isError, error, refetch } = useSongs(false)
   const { currentSong, isPlaying, playSong } = usePlayer()
-  const isVisible = useDocumentVisible()
-  const prefersReduced = useReducedMotion()
 
   const sections = useMemo(() => {
     if (!songs) {
@@ -36,8 +33,6 @@ export function SongsPage() {
   const latestSong = flatOrderedSongs[0] ?? null
   const isLatestCurrent = latestSong !== null && currentSong?.id === latestSong.id
   const isLatestPlaying = isLatestCurrent && isPlaying
-  const shouldMarquee = isVisible && !prefersReduced
-  const shouldSpin = isLatestPlaying && isVisible && !prefersReduced
 
   return (
     <section className="songs-page" aria-labelledby="songs-heading">
@@ -52,24 +47,14 @@ export function SongsPage() {
         </div>
       </div>
 
-      <div className="songs-marquee-wrap" aria-hidden="true">
-        <div className={shouldMarquee ? 'songs-marquee is-running' : 'songs-marquee'}>
-          <div className="songs-marquee__track">
-            {MARQUEE_ITEMS.map((idx) => (
-              <span key={`a-${idx}`} className="songs-marquee__item">
-                TABAHI ON THE BEAT ✦
-              </span>
-            ))}
-          </div>
-          <div className="songs-marquee__track">
-            {MARQUEE_ITEMS.map((idx) => (
-              <span key={`b-${idx}`} className="songs-marquee__item">
-                TABAHI ON THE BEAT ✦
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <Marquee
+        text="TABAHI ON THE BEAT ✦"
+        wrapClassName="songs-marquee-wrap"
+        trackClassName="songs-marquee"
+        trackInnerClassName="songs-marquee__track"
+        itemClassName="songs-marquee__item"
+        baseSpeedPct={1.92}
+      />
 
       {isLoading ? <SongsGridSkeleton /> : null}
 
@@ -99,7 +84,8 @@ export function SongsPage() {
           className={isLatestPlaying ? 'latest-drop is-playing' : 'latest-drop'}
           aria-label={`Latest drop: ${latestSong.title}`}
           initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT_ONCE}
           transition={EASE_OUT_MED}
         >
           <div className="latest-drop__content">
@@ -119,13 +105,10 @@ export function SongsPage() {
                   height={400}
                 />
               </Link>
-              <div
-                className={shouldSpin ? 'latest-drop__vinyl is-spinning' : 'latest-drop__vinyl'}
-                aria-hidden="true"
-              >
+              <SpinningVinyl spinning={isLatestPlaying} className="latest-drop__vinyl">
                 <img src={latestSong.coverUrl} alt="" className="latest-drop__vinyl-label" />
                 <span className="latest-drop__vinyl-hole" />
-              </div>
+              </SpinningVinyl>
             </div>
 
             <div className="latest-drop__info">
@@ -179,33 +162,34 @@ export function SongsPage() {
       {!isLoading && !isError && sections.length > 0 ? (
         <div className="songs-sections">
           {sections.map((section) => (
-            <section
-              key={section.id}
-              className="songs-section"
-              aria-labelledby={`section-${section.id}`}
-            >
-              <div className="songs-section__header">
-                <h2 id={`section-${section.id}`} className="songs-section__title">
-                  {section.title}
-                </h2>
-                <span className="songs-section__count num">
-                  {section.songs.length} {section.songs.length === 1 ? 'track' : 'tracks'}
-                </span>
-              </div>
+            <RevealSection key={section.id}>
+              <section
+                className="songs-section"
+                aria-labelledby={`section-${section.id}`}
+              >
+                <div className="songs-section__header">
+                  <h2 id={`section-${section.id}`} className="songs-section__title">
+                    {section.title}
+                  </h2>
+                  <span className="songs-section__count num">
+                    {section.songs.length} {section.songs.length === 1 ? 'track' : 'tracks'}
+                  </span>
+                </div>
 
-              <div className="songs-grid">
-                {section.songs.map((song, cardIndex) => (
-                  <SongCard
-                    key={song.id}
-                    song={song}
-                    index={cardIndex}
-                    isCurrent={currentSong?.id === song.id}
-                    isPlaying={isPlaying}
-                    onPlay={(selected) => playSong(selected, flatOrderedSongs)}
-                  />
-                ))}
-              </div>
-            </section>
+                <div className="songs-grid">
+                  {section.songs.map((song, cardIndex) => (
+                    <SongCard
+                      key={song.id}
+                      song={song}
+                      index={cardIndex}
+                      isCurrent={currentSong?.id === song.id}
+                      isPlaying={isPlaying}
+                      onPlay={(selected) => playSong(selected, flatOrderedSongs)}
+                    />
+                  ))}
+                </div>
+              </section>
+            </RevealSection>
           ))}
         </div>
       ) : null}

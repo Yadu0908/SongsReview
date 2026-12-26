@@ -152,16 +152,7 @@
   opacity: 1;
 }
 
-/* Tilted acid-lime marquee strip */
-@keyframes poster-marquee-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
+/* Tilted acid-lime marquee strip (driven by Motion) */
 .poster-marquee-wrap {
   position: relative;
   z-index: 5;
@@ -177,10 +168,6 @@
   display: flex;
   width: max-content;
   will-change: transform;
-}
-
-.poster-marquee.is-running {
-  animation: poster-marquee-scroll 22s linear infinite;
 }
 
 .poster-marquee__track {
@@ -316,16 +303,7 @@
   transform: translate(4px, -4px);
 }
 
-/* Latest drop vinyl block */
-@keyframes poster-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* Latest drop vinyl block (spin driven by Motion) */
 .poster-drop {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -379,10 +357,6 @@
       var(--poster-surface) 5px
     );
   box-shadow: 0 14px 36px -12px oklch(0% 0 0 / 0.8);
-}
-
-.poster-vinyl.is-spinning {
-  animation: poster-spin 3.2s linear infinite;
 }
 
 .poster-vinyl__label {
@@ -473,13 +447,6 @@
   filter: brightness(1.06);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .poster-marquee.is-running,
-  .poster-vinyl.is-spinning {
-    animation: none;
-  }
-}
-
 @media (max-width: 56rem) {
   /* Full-bleed dark hero on mobile with text overlaid at bottom above a low scrim */
   .poster-hero {
@@ -498,8 +465,8 @@
   }
 
   .poster-hero__photo {
-    height: 100%;
-    margin-top: 0;
+    height: 106%;
+    margin-top: -3%;
     object-fit: cover;
     object-position: 45% 40%;
   }

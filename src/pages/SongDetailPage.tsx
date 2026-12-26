@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Equaliser } from '../components/Equaliser.tsx'
 import { PlayPauseIcon } from '../components/PlayPauseIcon.tsx'
+import { RevealSection } from '../components/RevealSection.tsx'
 import { SongCard } from '../components/SongCard.tsx'
 import { EmptyState, ErrorState, SongDetailSkeleton } from '../components/StateViews.tsx'
 import { useCopyLink } from '../hooks/useCopyLink.ts'
@@ -186,28 +187,30 @@ export function SongDetailPage() {
           </div>
 
           {moreSongs.length > 0 ? (
-            <section className="songs-section" aria-labelledby="more-songs-heading">
-              <div className="songs-section__header">
-                <h2 id="more-songs-heading" className="songs-section__title">
-                  More songs
-                </h2>
-                <span className="songs-section__count num">
-                  {moreSongs.length} {moreSongs.length === 1 ? 'track' : 'tracks'}
-                </span>
-              </div>
-              <div className="songs-grid">
-                {moreSongs.map((item, idx) => (
-                  <SongCard
-                    key={item.id}
-                    song={item}
-                    index={idx}
-                    isCurrent={currentSong?.id === item.id}
-                    isPlaying={isPlaying}
-                    onPlay={(selected) => playSong(selected, orderedQueue)}
-                  />
-                ))}
-              </div>
-            </section>
+            <RevealSection>
+              <section className="songs-section" aria-labelledby="more-songs-heading">
+                <div className="songs-section__header">
+                  <h2 id="more-songs-heading" className="songs-section__title">
+                    More songs
+                  </h2>
+                  <span className="songs-section__count num">
+                    {moreSongs.length} {moreSongs.length === 1 ? 'track' : 'tracks'}
+                  </span>
+                </div>
+                <div className="songs-grid">
+                  {moreSongs.map((item, idx) => (
+                    <SongCard
+                      key={item.id}
+                      song={item}
+                      index={idx}
+                      isCurrent={currentSong?.id === item.id}
+                      isPlaying={isPlaying}
+                      onPlay={(selected) => playSong(selected, orderedQueue)}
+                    />
+                  ))}
+                </div>
+              </section>
+            </RevealSection>
           ) : null}
         </>
       ) : null}
